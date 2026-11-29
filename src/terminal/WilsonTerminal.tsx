@@ -112,7 +112,12 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const realFix = canUseSelfFix() && cachedIsAdmin() && !e2eFix;
   const [serverOk, setServerOk] = useState<boolean>(allowed);
-  const setMode = (m: TermMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
+  const [moreOpen, setMoreOpen] = useState(false);
+  const setMode = (m: TermMode) => {
+    setModeState(m);
+    setMoreOpen(false);
+    try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ }
+  };
   const clientRef = useRef<PyodideClient | null>(null);
   const loopAbort = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -517,6 +522,30 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
 
   const admitted = allowed && serverOk;
+  const showModes = canUseSelfFix() && fixView !== "review" && fixView !== "live";
+  const modeToggle = showModes ? (
+    <div className="modes" role="tablist" aria-label="Terminal mode">
+      <button
+        type="button"
+        role="tab"
+        data-testid="mode-fix"
+        aria-selected={mode === "fix"}
+        className={mode === "fix" ? "on" : ""}
+        disabled={looping}
+        onClick={() => setMode("fix")}
+      >Fix{(proposal?.status === "review" || proposal?.status === "draft" || building) && mode !== "fix" ? <span className="wait-dot" aria-label="A change is waiting" /> : null}</button>
+      <button
+        type="button"
+        role="tab"
+        data-testid="mode-python"
+        aria-selected={mode === "python"}
+        className={mode === "python" ? "on" : ""}
+        disabled={looping}
+        onClick={() => { setMode("python"); setTab("terminal"); setMoreOpen(false); }}
+      >Python</button>
+    </div>
+  ) : null;
+
   if (!admitted) {
     return (
       <div className="wterm" role="dialog" aria-modal="true" aria-label="Wilson's Terminal">
@@ -524,8 +553,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
         <div className="phone">
           <div className="top">
             <button type="button" className="back" aria-label="Back" onClick={close}>‹</button>
-            <div className="mark">W</div>
-            <div className="titles"><h1>Wilson's Terminal</h1><div className="sub">Architect only</div></div>
+            <div className="titles"><h1>Terminal</h1></div>
           </div>
           <section className="stack" style={{ margin: "24px 16px" }}>
             <div className="win locked">
@@ -545,49 +573,29 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
       <div className="phone">
         <div className="top">
           <button type="button" className="back" aria-label="Back" onClick={close}>‹</button>
-          <div className="mark">W</div>
           <div className="titles">
-            <h1>Wilson's Terminal</h1>
-            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson fixes himself. You approve." : "shared screen · he writes & runs it"}</div>
+            <h1>Terminal</h1>
           </div>
-          {!(mode === "fix" && canUseSelfFix() && !e2eFix) && <div className="badge">{chrome?.badge || <>Python · runs<br />on this phone</>}</div>}
+          {modeToggle}
         </div>
-
-
-        {(mode === "python" || !canUseSelfFix()) && <div className="tabs" role="tablist" aria-label="Terminal views">
-          <button type="button" role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "on" : ""} onClick={() => setTab("terminal")}>Terminal</button>
-          <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>Files / snippets</button>
-        </div>}
 
         <div className="scroll" id="wterm-scroll" ref={scrollRef}>
           {fixView === "review" && proposal && (
             <section className="stack">
-              <div className="win">
-                <div className="chrome">
-                  <span className="dots" aria-hidden="true"><i className="a" /><i className="b" /><i className="c" /></span>
-                  <span className="fn">wilson@neural-void</span>
-                  <span className="sp" />
-                  <span className="pill">{pill}</span>
-                </div>
+              <div className="win bare">
                 <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => {}} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
               </div>
             </section>
           )}
           {fixView === "live" && proposal && (
             <section className="stack">
-              <div className="win">
-                <div className="chrome">
-                  <span className="dots" aria-hidden="true"><i className="a" /><i className="b" /><i className="c" /></span>
-                  <span className="fn">wilson@neural-void</span>
-                  <span className="sp" />
-                  <span className={`pill${publishingNow ? (livePublish?.failed ? " bad" : "") : " ok"}`}>{pill}</span>
-                </div>
+              <div className="win bare">
                 <LiveScreen proposal={proposal} busy={fixBusy} error={fixErr} publish={livePublish} onBack={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onUndo={() => void onUndoFix()} />
               </div>
             </section>
           )}
           {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
-          {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (mode === "fix" || !!proposal || !!building) && (
+          {fixView !== "review" && fixView !== "live" && canUseSelfFix() && mode === "fix" && (
             <>
               <ChangeCard
                 proposal={proposal}
@@ -604,101 +612,88 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 onStop={onStopBuild}
               />
               <EarlierChanges items={history.filter((h) => h.id !== proposal?.id).slice(0, 10)} busy={fixBusy} onUndo={(p) => void onUndoFix(p)} />
-              <div className="sf-pylink">
-                <button type="button" data-testid="mode-python" disabled={looping} onClick={() => { setMode("python"); setTab("terminal"); }}>Run Python on this phone <b>›</b></button>
-              </div>
             </>
           )}
-          {fixView !== "review" && fixView !== "live" && mode === "python" && canUseSelfFix() && !e2eFix && (
-            <button type="button" className="sf-back-fix" data-testid="mode-fix" disabled={looping} onClick={() => setMode("fix")}>
-              ‹ Back to fixing Wilson{proposal?.status === "review" ? " · a change is waiting" : ""}
-            </button>
-          )}
-          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "terminal" && (
-            <>
-              <section className="stack" id="editor-card">
-                <div className="win">
-                  <div className="chrome">
-                    <span className="dots" aria-hidden="true"><i className="a" /><i className="b" /><i className="c" /></span>
-                    <span className="fn">{filename}</span>
-                    <span className="sp" />
-                    <span className="pill">{looping ? "Wilson is writing" : "shared editor"}</span>
-                  </div>
-                  <div className="editor">
-                    <div className="gutter" aria-hidden="true">{gutter.map((n) => <span key={n}>{n}</span>)}</div>
-                    <div className="code-wrap">
-                      <pre className="hl" ref={hlRef} aria-hidden="true" dangerouslySetInnerHTML={{ __html: highlighted }} />
-                      <textarea
-                        ref={taRef}
-                        className="code-in"
-                        spellCheck={false}
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        aria-label="Python editor"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        onPaste={(e) => {
-                          const text = e.clipboardData?.getData("text/plain") ?? e.clipboardData?.getData("text");
-                          if (text == null) return;
-                          e.preventDefault();
-                          pasteInto(code, e.currentTarget, text, setCode);
-                        }}
-                        onScroll={syncScroll}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <div className="actions">
-                <button type="button" className="btn run" data-testid="run-btn" disabled={runState === "running" || py === "loading"} onClick={onRun}>▶  Run</button>
-                <button type="button" className="btn stop" data-testid="stop-btn" onClick={onStop}>■  Stop</button>
-                <div className="ghosts">
-                  <button type="button" className="btn ghost" onClick={() => void onCopy()}>{copyMsg || "Copy"}</button>
-                  <button type="button" className="btn ghost" onClick={onClear}>Clear</button>
-                  <button type="button" className="btn ghost" onClick={onSave}>{saveMsg || "Save snippet"}</button>
-                </div>
-              </div>
-
-              <section className="stack" id="output-card">
-                <div className="win">
-                  <div className="chrome">
-                    <span className="dots" aria-hidden="true"><i className="a" /><i className="b" /><i className="c" /></span>
-                    <span className="fn">wilson@neural-void</span>
-                    <span className="sp" />
-                    <span className={`pill${runState === "ok" ? " ok" : (runState === "error" || py === "error") ? " bad" : ""}`}>{pill}</span>
-                  </div>
-                  <div className="term" ref={termRef} data-testid="terminal-output">
-                    {lines.map((ln, i) => {
-                      if (ln.kind === "prompt") return <Prompt key={i} cmd={ln.text} />;
-                      if (ln.kind === "caret") return <Prompt key={i} />;
-                      if (ln.kind === "figure" && ln.src) return <img key={i} className="fig" data-figure="1" alt="matplotlib figure" src={ln.src} />;
-                      return <div key={i} className={`out${ln.kind === "err" ? " err" : ""}`}>{ln.text}</div>;
-                    })}
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
-
-          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "files" && (
-            <section className="stack">
-              <div className="win">
-                <div className="chrome">
-                  <span className="fn">snippets on this phone</span>
+          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && (
+            <section className="stack" id="editor-card">
+              <div className="win workspace">
+                <div className="workspace-bar">
+                  <span className="fn">{tab === "files" ? "Snippets" : filename}</span>
                   <span className="sp" />
-                  <span className="pill">{snippets.length}</span>
+                  {tab !== "files" && looping && <span className="pill">Wilson is writing</span>}
+                  <button
+                    type="button"
+                    className="bar-btn"
+                    data-testid="snippets-btn"
+                    aria-pressed={tab === "files"}
+                    onClick={() => { setTab(tab === "files" ? "terminal" : "files"); setMoreOpen(false); }}
+                  >{tab === "files" ? "Editor" : "Snippets"}</button>
                 </div>
-                <div className="files">
-                  {!snippets.length && <div className="empty">No saved snippets yet. Write in the editor and tap Save snippet.</div>}
-                  {snippets.map((s) => (
-                    <div className="file" key={s.id}>
-                      <div className="nm"><b>{s.name}</b><s>{new Date(s.savedAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} Central</s></div>
-                      <button type="button" className="btn ghost" onClick={() => { setFilename(s.name); setCode(s.code); setTab("terminal"); }}>Open</button>
-                      <button type="button" className="btn ghost" onClick={() => { deleteSnippet(s.id); setSnippets(loadSnippets()); }}>Delete</button>
+
+                {tab === "terminal" && (
+                  <>
+                    <div className="editor">
+                      <div className="gutter" aria-hidden="true">{gutter.map((n) => <span key={n}>{n}</span>)}</div>
+                      <div className="code-wrap">
+                        <pre className="hl" ref={hlRef} aria-hidden="true" dangerouslySetInnerHTML={{ __html: highlighted }} />
+                        <textarea
+                          ref={taRef}
+                          className="code-in"
+                          spellCheck={false}
+                          autoCapitalize="off"
+                          autoCorrect="off"
+                          aria-label="Python editor"
+                          value={code}
+                          onChange={(e) => setCode(e.target.value)}
+                          onPaste={(e) => {
+                            const text = e.clipboardData?.getData("text/plain") ?? e.clipboardData?.getData("text");
+                            if (text == null) return;
+                            e.preventDefault();
+                            pasteInto(code, e.currentTarget, text, setCode);
+                          }}
+                          onScroll={syncScroll}
+                        />
+                      </div>
                     </div>
-                  ))}
-                </div>
+                    <div className="actions">
+                      <button type="button" className="btn run" data-testid="run-btn" disabled={runState === "running" || py === "loading"} onClick={onRun}>Run</button>
+                      <button type="button" className="btn stop" data-testid="stop-btn" onClick={onStop}>Stop</button>
+                      <button type="button" className={`btn more${moreOpen ? " on" : ""}`} aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>More</button>
+                    </div>
+                    {moreOpen && (
+                      <div className="more-row" role="group" aria-label="Editor tools">
+                        <button type="button" className="btn ghost" onClick={() => void onCopy()}>{copyMsg || "Copy"}</button>
+                        <button type="button" className="btn ghost" onClick={onClear}>Clear</button>
+                        <button type="button" className="btn ghost" onClick={onSave}>{saveMsg || "Save snippet"}</button>
+                      </div>
+                    )}
+                    <div className="output-head">
+                      <span>Output</span>
+                      <span className={`pill${runState === "ok" ? " ok" : (runState === "error" || py === "error") ? " bad" : ""}`}>{pill}</span>
+                    </div>
+                    <div className="term" ref={termRef} data-testid="terminal-output" id="output-card">
+                      {lines.map((ln, i) => {
+                        if (ln.kind === "prompt") return <Prompt key={i} cmd={ln.text} />;
+                        if (ln.kind === "caret") return <Prompt key={i} />;
+                        if (ln.kind === "figure" && ln.src) return <img key={i} className="fig" data-figure="1" alt="matplotlib figure" src={ln.src} />;
+                        return <div key={i} className={`out${ln.kind === "err" ? " err" : ""}`}>{ln.text}</div>;
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {tab === "files" && (
+                  <div className="files">
+                    {!snippets.length && <div className="empty">No saved snippets yet. Write in the editor and tap More, then Save snippet.</div>}
+                    {snippets.map((s) => (
+                      <div className="file" key={s.id}>
+                        <div className="nm"><b>{s.name}</b><s>{new Date(s.savedAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} Central</s></div>
+                        <button type="button" className="btn ghost" onClick={() => { setFilename(s.name); setCode(s.code); setTab("terminal"); }}>Open</button>
+                        <button type="button" className="btn ghost" onClick={() => { deleteSnippet(s.id); setSnippets(loadSnippets()); }}>Delete</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
           )}
