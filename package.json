@@ -17,7 +17,8 @@
     "test:orb": "node --test tests/orb/*.test.ts",
     "test:title": "node --test tests/title/*.test.ts",
     "test:cognitive": "node --test tests/cognitive/*.test.ts",
-    "test:memory": "node --test tests/memory/*.test.ts"
+    "test:memory": "node --test tests/memory/*.test.ts",
+    "test:actions": "node --test tests/actions/*.test.ts"
   },
   "dependencies": {
     "@fontsource/lexend": "^5.3.0",
