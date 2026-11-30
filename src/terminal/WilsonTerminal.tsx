@@ -614,7 +614,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
               </div>
             </section>
           )}
-          {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
+          {fixView === "live" && <div className="footnote">Imagination becomes intelligence!</div>}
           {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (mode === "fix" || !!proposal || !!building) && (
             <>
               {!proposal && !building && fixList.length > 0 && (
