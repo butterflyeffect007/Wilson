@@ -35,6 +35,15 @@ export function SelfBuildPanel({ onPreview }: { onPreview: (url: string) => void
   if (loading && !data) {
     return <section className="sf-card sb-card" data-testid="sb-card" data-state="loading"><p className="sf-kicker">Wilson's roadmap</p><p className="sf-lead soft">Checking his roadmap…</p></section>;
   }
+  if (!data && err) {
+    return (
+      <section className="sf-card sb-card" data-testid="sb-card" data-state="error">
+        <p className="sf-kicker">Wilson's roadmap</p>
+        <p className="sf-error" role="alert">{err}</p>
+        <button type="button" className="sf-btn soft" onClick={() => { setLoading(true); void refresh(); }}>Try again</button>
+      </section>
+    );
+  }
   if (data && !data.enabled) {
     return (
       <section className="sf-card sb-card" data-testid="sb-card" data-state="off">
