@@ -36,6 +36,26 @@ test("ordinary Python work is not treated as a self-fix", () => {
   }
 });
 
+test("simple questions and conversation stay in chat", () => {
+  const asks = [
+    "what's the capital of France?", "how are you?", "what should I eat tonight?", "tell me a joke",
+    "what can you do?", "what do you think about your future?", "give me your honest opinion on Mars",
+    "do you like your name?", "what would you change about yourself?", "how does the moon glow?",
+    "describe your look", "How do you feel about your orb?", "give me a design idea for my logo",
+    "make me a playlist with a chill theme", "build me a workout plan", "Can you change your mind about Mars?",
+  ];
+  for (const a of asks) assert.equal(isSelfFixIntent(a, { mode: "chat" }), false, a);
+});
+
+test("explicit build / fix / open-terminal asks still open the Terminal", () => {
+  const asks = [
+    "open the terminal", "open Wilson's terminal", "fix the bug in the mic button",
+    "Hey Wilson, can you fix the mic button?", "please make your orb pink", "build a new settings page",
+    "code a new feature for the app", "deploy the fix", "edit your code to add a dark mode", "fix yourself",
+  ];
+  for (const a of asks) assert.equal(isSelfFixIntent(a, { mode: "chat" }), true, a);
+});
+
 test("titles come from her words, not a model invention", () => {
   assert.equal(
     titleFromRequest("add a subtle shimmer effect to the chat title", "Sparkle cleanup"),
