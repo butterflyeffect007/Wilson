@@ -159,7 +159,7 @@ export async function runTierTest(
       const res = await ad.generate({
         systemContext: WILSON_BRAIN_PROMPT,
         userInput: prompt,
-        generation: { maxTokens: 120, temperature: 0.8 },
+        generation: { maxTokens: 180, temperature: 0.7 },
       });
       const ms = performance.now() - t0;
       const reply = (res.text || "").trim();
