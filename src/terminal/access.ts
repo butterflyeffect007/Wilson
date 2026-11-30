@@ -1,4 +1,4 @@
-import { liveSignInForPreview } from "../lib/previewIsolation";
+import { liveSignInForPreview } from "../lib/previewIsolation.ts";
 /** Architect-only gate for Wilson's Terminal. Localhost e2e may bypass with ?e2e_architect=1. */
 export function isE2EArchitect(): boolean {
   try {
