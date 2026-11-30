@@ -108,6 +108,7 @@ function getThreadGreeting(displayName: string, isReturning: boolean): string {
     `Hey${name} — back for more? Hit me.`,
     `Yo${name}. What do you need?`,
     `${name ? name.trim() + "!" : "Hey!"} What's up?`,
+    `Here is the code you asked for, Jenny.`,
   ]);
 }
 
