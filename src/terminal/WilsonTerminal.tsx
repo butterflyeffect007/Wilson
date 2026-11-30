@@ -20,6 +20,8 @@ import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
 import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
 import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
+import { SelfBuildPanel } from "./SelfBuild";
+import { previewArchitect, isE2ESelfBuild } from "./selfBuildApi";
 
 type TermMode = "fix" | "python";
 import "./WilsonTerminal.css";
@@ -112,6 +114,8 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const buildAbort = useRef<AbortController | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const realFix = canUseSelfFix() && cachedIsAdmin() && !e2eFix;
+  // Preview builds: Jenny signed in on the live app gets the roadmap (self-build) only; the server checks her.
+  const previewBoss = !cachedIsAdmin() && !e2eFix && (previewArchitect() || isE2ESelfBuild());
   const [serverOk, setServerOk] = useState<boolean>(allowed);
   const setMode = (m: TermMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
   const clientRef = useRef<PyodideClient | null>(null);
@@ -126,7 +130,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   // Client lock is backed by a server check. 401 closes the room. Jenny stays in if she
   // already verified and we're only offline.
   useEffect(() => {
-    if (!allowed || isE2EArchitect() || e2eFix) { setServerOk(true); return; }
+    if (!allowed || isE2EArchitect() || e2eFix || previewBoss) { setServerOk(true); return; }
     let stop = false;
     void verifyAdmin().then((ok) => {
       if (stop) return;
@@ -134,7 +138,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
       if (ok === true) setServerOk(true);
     });
     return () => { stop = true; };
-  }, [allowed, e2eFix]);
+  }, [allowed, e2eFix, previewBoss]);
 
   useEffect(() => { saveDraft(code, filename); }, [code, filename]);
   useEffect(() => { saveChat(chat); }, [chat]);
@@ -573,13 +577,13 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           <div className="mark">W</div>
           <div className="titles">
             <h1>Wilson's Terminal</h1>
-            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson fixes himself. You approve." : "shared screen · he writes & runs it"}</div>
+            <div className="sub">{previewBoss ? "Wilson builds his roadmap. You approve." : mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson fixes himself. You approve." : "shared screen · he writes & runs it"}</div>
           </div>
-          {!(mode === "fix" && canUseSelfFix() && !e2eFix) && <div className="badge">{chrome?.badge || <>Python · runs<br />on this phone</>}</div>}
+          {!(mode === "fix" && canUseSelfFix() && !e2eFix) && !previewBoss && <div className="badge">{chrome?.badge || <>Python · runs<br />on this phone</>}</div>}
         </div>
 
 
-        {(mode === "python" || !canUseSelfFix()) && <div className="tabs" role="tablist" aria-label="Terminal views">
+        {(mode === "python" || !canUseSelfFix()) && !previewBoss && <div className="tabs" role="tablist" aria-label="Terminal views">
           <button type="button" role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "on" : ""} onClick={() => setTab("terminal")}>Terminal</button>
           <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>Files / snippets</button>
         </div>}
@@ -614,6 +618,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
           {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (mode === "fix" || !!proposal || !!building) && (
             <>
+              {realFix && !proposal && !building && <SelfBuildPanel onPreview={(url) => setPreviewUrl(url)} />}
               {!proposal && !building && fixList.length > 0 && (
                 <EarlierChanges items={fixList} busy={fixBusy || looping || !!building} onOpen={onOpenFix} />
               )}
@@ -644,7 +649,8 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
               ‹ Back to fixing Wilson{waitingCount ? " · a change is waiting" : ""}
             </button>
           )}
-          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "terminal" && (
+          {previewBoss && <SelfBuildPanel onPreview={(url) => setPreviewUrl(url)} />}
+          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && !previewBoss && tab === "terminal" && (
             <>
               <section className="stack" id="editor-card">
                 <div className="win">
@@ -711,7 +717,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
             </>
           )}
 
-          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "files" && (
+          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && !previewBoss && tab === "files" && (
             <section className="stack">
               <div className="win">
                 <div className="chrome">
@@ -736,7 +742,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           {fixView !== "live" && fixView !== "review" && <div className="footnote">Wilson + The Only One · Imagination becomes intelligence™</div>}
         </div>
 
-        {fixView !== "review" && fixView !== "live" && <aside className="dock" id="chat">
+        {fixView !== "review" && fixView !== "live" && !previewBoss && <aside className="dock" id="chat">
           {chat.length > 0 && (
             <div className="chat-bar">
               <button type="button" className={`chat-clear${clearAsk ? " ask" : ""}`} data-testid="clear-chat" disabled={looping} onClick={onClearChat}>
