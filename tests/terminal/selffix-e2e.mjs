@@ -13,8 +13,29 @@ const SHOT = process.env.WILSON_SHOT_DIR || "/workspace/shot";
 mkdirSync(SHOT, { recursive: true });
 
 const FILE = "export function Footer() {\n  return (\n    <div className=\"footnote\">\n      Wilson + The Only One\n    </div>\n  );\n}\n";
-const EDIT = "TITLE: Sparkle in the footer\nSUMMARY: Adds a sparkle after the footer text.\nFILE: src/components/Footer.tsx\n<<<<<<< SEARCH\n      Wilson + The Only One\n=======\n      Wilson + The Only One ✦\n>>>>>>> REPLACE\nDONE";
-const state = { rec: null, approvedAt: 0, proposeBody: null, previewReady: false };
+const CSS = "body { color: #fff; }\n";
+const APP = "export default function App() {\n  return <h1 className=\"wl-title\">WILSON</h1>;\n}\n";
+const EDIT = "TITLE: Sparkle in the footer\nSUMMARY: Adds a sparkle after the footer text.\nFILE: src/components/Footer.tsx\n<<<<<<< SEARCH\n      Wilson + The Only One\n=======\n      Wilson + The Only One ✦\n>>>>>>> REPLACE\nFILE: src/index.css\n<<<<<<< SEARCH\nbody { color: #fff; }\n=======\nbody { color: #fff; }\n@keyframes sparkle { from { opacity: .6; } to { opacity: 1; } }\n.sparkle { animation: sparkle 1s infinite; }\n>>>>>>> REPLACE\nDONE";
+const WAITING = {
+  id: "wait-old",
+  title: "Gold sparkle after the WILSON word",
+  summary: "Adds a tiny gold sparkle after the WILSON word in the header.",
+  files: [{ path: "src/App.tsx", status: "edited" }],
+  diff: [{ kind: "add", text: "      WILSON ✦" }],
+  prNumber: 48,
+  prUrl: "https://github.com/butterflyeffect007/Wilson/pull/48",
+  status: "review",
+  createdAt: "2026-11-27T06:31:00Z",
+};
+const LIVE_OLD = { id: "old-1", title: "Bigger Back button", status: "live", prNumber: 7, prUrl: "https://github.com/butterflyeffect007/Wilson/pull/7", createdAt: "2026-11-15T18:00:00Z", liveAt: "2026-11-15T18:05:00Z", files: [], diff: [] };
+const state = { rec: null, approvedAt: 0, proposeBody: null, previewReady: false, waitingReady: true };
+function listPushes() {
+  const out = [];
+  if (state.rec) out.push(state.rec);
+  out.push(WAITING);
+  if (!state.rec || state.rec.id !== LIVE_OLD.id) out.push(LIVE_OLD);
+  return out;
+}
 
 function sse(text) {
   const chunks = text.match(/[\s\S]{1,40}/g) || [];
@@ -25,11 +46,12 @@ function sse(text) {
 const server = spawn("npx", ["vite", "preview", "--host", "127.0.0.1", "--port", PORT, "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"], detached: true });
 const result = { ok: false, steps: [], error: "" };
 const step = (s) => { result.steps.push(s); console.log("✓", s); };
+let ctx;
 try {
   await new Promise((r, j) => { const t = setTimeout(() => j(new Error("preview timeout")), 30000); server.stdout.on("data", (d) => { if (/Local/.test(String(d))) { clearTimeout(t); r(); } }); });
   (await import("node:fs")).rmSync("/tmp/wilson-selffix-e2e-chrome", { recursive: true, force: true }); // fresh phone every run
-  const ctx = await chromium.launchPersistentContext("/tmp/wilson-selffix-e2e-chrome", {
-    executablePath: "/usr/bin/google-chrome", args: ["--font-render-hinting=none"], viewport: { width: 390, height: 844 }, serviceWorkers: "block",
+  ctx = await chromium.launchPersistentContext("/tmp/wilson-selffix-e2e-chrome", {
+    executablePath: "/usr/bin/google-chrome", args: ["--font-render-hinting=none"], viewport: { width: 430, height: 932 }, serviceWorkers: "block",
   });
   const browser = ctx;
   await ctx.addInitScript(() => {
@@ -44,9 +66,17 @@ try {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" } });
     const p = u.pathname;
     if (p === "/admin/check") return json({ isAdmin: true });
-    if (p === "/admin/selffix/list") return json({ pushes: state.rec ? [state.rec] : [{ id: "old-1", title: "Bigger Back button", status: "live", prNumber: 7, prUrl: "https://github.com/butterflyeffect007/Wilson/pull/7", createdAt: "2026-11-15T18:00:00Z", liveAt: "2026-11-15T18:05:00Z", files: [], diff: [] }] });
-    if (p === "/admin/selffix/tree") return json({ branch: "main", paths: [{ path: "src/components/Footer.tsx", size: FILE.length }, { path: "src/App.tsx", size: 10 }] });
-    if (p === "/admin/selffix/file") return json({ path: u.searchParams.get("path"), exists: true, content: FILE, sha: "blob-1", size: FILE.length });
+    if (p === "/admin/selffix/list") return json({ pushes: listPushes() });
+    if (p === "/admin/selffix/tree") return json({ branch: "main", paths: [
+      { path: "src/components/Footer.tsx", size: FILE.length },
+      { path: "src/App.tsx", size: APP.length },
+      { path: "src/index.css", size: CSS.length },
+    ] });
+    if (p === "/admin/selffix/file") {
+      const path = u.searchParams.get("path");
+      const content = path === "src/index.css" ? CSS : path === "src/App.tsx" ? APP : FILE;
+      return json({ path, exists: true, content, sha: "blob-1", size: content.length });
+    }
     if (p === "/v1/chat/completions") {
       const body = JSON.parse(req.postData() || "{}");
       const sys = body.messages?.[0]?.content || "";
@@ -65,6 +95,15 @@ try {
       const check = state.previewReady ? { state: "passed" } : { state: "running" };
       return json({ ...state.rec, check, preview, publish, pr: { state: state.rec.status === "live" ? "merged" : "open", url: state.rec.prUrl } });
     }
+    if (p === "/admin/selffix/wait-old/status") {
+      const preview = state.waitingReady ? { state: "ready", url: `${BASE}/__fake_preview/` } : { state: "building", url: `${BASE}/__fake_preview/` };
+      return json({ ...WAITING, check: { state: state.waitingReady ? "passed" : "running" }, preview, publish: { state: "waiting" }, pr: { state: "open", url: WAITING.prUrl } });
+    }
+    if (p === "/admin/selffix/wait-old/approve") {
+      WAITING.status = "live";
+      WAITING.liveAt = new Date().toISOString();
+      return json(WAITING);
+    }
     return json({}, 404);
   });
   const page = ctx.pages()[0] || await ctx.newPage();
@@ -75,7 +114,11 @@ try {
   await page.route(`${BASE}/__fake_preview/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<html><body style='background:#120624;color:#fff;font:20px sans-serif;padding:40px'>Wilson + The Only One ✦ (preview build)</body></html>" }));
   await page.goto(`${BASE}/#terminal`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('[data-testid="sf-card"][data-state="empty"]', { timeout: 20000 });
-  step("Terminal opens in Fix mode with the empty change card");
+  await page.waitForSelector('[data-testid="sf-history"]', { timeout: 10000 });
+  const waitingRow = page.locator('[data-testid="sf-hrow"][data-status="review"]');
+  await waitingRow.waitFor({ timeout: 5000 });
+  if (!/Waiting for you/.test(await waitingRow.innerText())) throw new Error("waiting row is missing a readable status");
+  step("Terminal opens in Fix mode with the empty change card and a visible list of recent fixes");
   await shot("simple-1-empty.png");
 
   // Wrong-mode case: ask for an app change while in the Python room.
@@ -85,7 +128,7 @@ try {
   await page.fill('.wterm input[aria-label="Message Wilson"]', "Add a sparkle to the footer text");
   await page.click('.wterm button[aria-label="Send"]');
   await page.waitForSelector('[data-testid="sf-card"][data-state="review"]', { timeout: 20000 });
-  const f = state.proposeBody.files[0];
+  const f = state.proposeBody.files.find((file) => file.path === "src/components/Footer.tsx") || state.proposeBody.files[0];
   if (!f.content || !f.content.includes("✦") || f.content.split("\n").length !== FILE.split("\n").length || f.baseSha !== "blob-1") throw new Error("propose did not send full file content + baseSha");
   const asked = await page.locator('[data-testid="sf-asked"]').innerText();
   if (!asked.includes("Add a sparkle to the footer text")) throw new Error("card is missing her request: " + asked);
@@ -131,10 +174,30 @@ try {
   await shot("simple-6-live.png");
   await page.click('[data-testid="sf-done"]');
   await page.waitForSelector('[data-testid="sf-card"][data-state="empty"]', { timeout: 5000 });
-  await page.click("text=Earlier changes");
-  await page.waitForSelector(".sf-hrow", { timeout: 5000 });
-  step("Done clears the card; Earlier changes lists history");
+  await page.waitForSelector('[data-testid="sf-history"]', { timeout: 5000 });
+  const listText = await page.locator('[data-testid="sf-history"]').innerText();
+  if (!/Recent code fixes/i.test(listText) || !/Waiting for you/.test(listText) || !/Gold sparkle after the WILSON word/.test(listText)) {
+    throw new Error("recent fixes list should be visible without opening a toggle: " + listText);
+  }
+  step("Done clears the card; recent code fixes stay visible, newest first, with statuses");
   await shot("simple-7-history.png");
+
+  await page.locator('[data-testid="sf-hrow"][data-status="review"]').click();
+  await page.waitForSelector('[data-testid="sf-card"][data-state="review"]', { timeout: 10000 });
+  const reopened = await page.locator('[data-testid="sf-card"] h2').innerText();
+  if (reopened !== "Gold sparkle after the WILSON word") throw new Error("tapping a waiting fix should reopen it, got: " + reopened);
+  await page.waitForSelector('[data-testid="sf-approve"]', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="sf-preview"][data-preview="ready"]', { timeout: 15000 });
+  step("Tapping a waiting fix reopens it with Preview and Approve");
+  await shot("simple-7b-reopened.png");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector('[data-testid="sf-card"][data-state="review"]', { timeout: 20000 });
+  const restored = await page.locator('[data-testid="sf-card"] h2').innerText();
+  if (restored !== "Gold sparkle after the WILSON word") throw new Error("reload lost the opened waiting fix: " + restored);
+  await page.waitForSelector('[data-testid="sf-approve"]', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="sf-history"]', { timeout: 5000 });
+  step("Reloading keeps the opened waiting fix and the recent-fixes list");
 
   await page.click('[data-testid="mode-python"]');
   await page.waitForSelector('[data-testid="run-btn"]', { timeout: 5000 });
@@ -144,6 +207,15 @@ try {
   result.ok = !result.error;
 } catch (err) {
   result.error += String(err && err.stack || err);
+  try {
+    const page = ctx && ctx.pages()[0];
+    if (page) {
+      const { writeFileSync } = await import("node:fs");
+      const buf = await page.screenshot({ path: `${SHOT}/e2e-failure.png`, fullPage: false });
+      void buf;
+      result.error += "\nPAGE: " + await page.locator("body").innerText();
+    }
+  } catch (e) { result.error += "\n(dump failed: " + e + ")"; }
 } finally {
   try { process.kill(-server.pid); } catch { /* ignore */ }
 }

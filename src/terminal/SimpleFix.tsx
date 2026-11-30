@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PushLiveStatus, SelfFixProposal } from "./selfFix";
 import { formatLiveWhen } from "./selfFix";
+import { fixStatusLabel } from "./fixHistory";
 import { DiffView } from "./SelfFixViews";
 import { simpleStatus, type CheckState, type PublishState, type PushStatus } from "./selfFixPipeline";
 
@@ -155,24 +156,41 @@ export function ChangeCard({
   );
 }
 
-const PLAIN: Record<string, string> = { live: "live", review: "waiting for you", declined: "declined", undone: "undone", draft: "not sent" };
-
-export function EarlierChanges({ items, busy, onUndo }: { items: SelfFixProposal[]; busy: boolean; onUndo: (p: SelfFixProposal) => void }) {
-  const [open, setOpen] = useState(false);
+export function EarlierChanges({ items, currentId, busy, onOpen }: {
+  items: SelfFixProposal[];
+  currentId?: string;
+  busy: boolean;
+  onOpen: (p: SelfFixProposal) => void;
+}) {
   if (!items.length) return null;
   return (
-    <div className="sf-history">
-      <Expander label={`Earlier changes (${items.length})`} open={open} onToggle={() => setOpen((o) => !o)} />
-      {open && items.map((h) => (
-        <div className="sf-hrow" key={h.id}>
-          <div className="nm">
-            <b>{h.title}</b>
-            <s>{formatLiveWhen(h.liveAt || h.createdAt)}</s>
-          </div>
-          <span className={`sf-chip ${h.status || ""}`}>{PLAIN[h.status || "draft"] || h.status}</span>
-          {h.status === "live" && <button type="button" className="sf-mini" disabled={busy} onClick={() => onUndo(h)}>Undo it</button>}
-        </div>
-      ))}
+    <div className="sf-history" data-testid="sf-history">
+      <p className="sf-history-label">Recent code fixes</p>
+      {items.map((h) => {
+        const waiting = h.status === "review" || h.status === "draft";
+        const open = !!h.id && h.id === currentId;
+        const key = h.id || "local-draft";
+        return (
+          <button
+            type="button"
+            className={`sf-hrow${waiting ? " waiting" : ""}${open ? " open" : ""}`}
+            key={key}
+            data-testid="sf-hrow"
+            data-status={h.status || "draft"}
+            data-open={open ? "true" : undefined}
+            disabled={busy}
+            onClick={() => onOpen(h)}
+            aria-current={open ? "true" : undefined}
+            aria-label={`${h.title}, ${fixStatusLabel(h.status)}`}
+          >
+            <div className="nm">
+              <b>{h.title}</b>
+              <s>{formatLiveWhen(h.liveAt || h.createdAt || h.undoneAt)}</s>
+            </div>
+            <span className={`sf-chip ${h.status || "draft"}`}>{fixStatusLabel(h.status)}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
