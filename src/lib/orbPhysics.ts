@@ -87,7 +87,7 @@ export function pickVisualAmp(opts: {
 }
 
 export function smoothAmp(amp: number, target: number): number {
-  return amp + (target - amp) * (target > amp ? 0.65 : 0.2);
+  return amp + (target - amp) * (target > amp ? 0.65 : 0.12);
 }
 
 export function stepOrb(p: OrbPhys, dt: number, down: boolean): void {

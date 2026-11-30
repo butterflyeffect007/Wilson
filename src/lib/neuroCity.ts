@@ -16,7 +16,7 @@ const MAGENTA = 318;
 const VIOLET = 278;
 const CYAN = 190;
 const GOLD = 42;
-const HUES = [MAGENTA, VIOLET, GOLD, MAGENTA, VIOLET];
+const HUES = [MAGENTA, VIOLET, GOLD, CYAN, MAGENTA, VIOLET];
 
 function mulberry32(seed: number) {
   let s = seed >>> 0;
@@ -110,7 +110,7 @@ export function attachNeuroCity(
         x,
         y,
         r: (0.45 + rand() * 0.7) * dpr,
-        hue: HUES[Math.floor(rand() * HUES.length)],
+        hue,
         spark: 0,
         phase: rand() * Math.PI * 2,
       });
