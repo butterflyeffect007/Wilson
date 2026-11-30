@@ -1,0 +1,45 @@
+/* One-tap action cards (inside a Wilson message bubble). Same glass + magenta/violet/gold as the rest of Wilson.
+   No white buttons. Lexend comes from the app. Works in light (opal) and dark (midnight neon). */
+.wl-acards { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; white-space: normal; }
+.wl-acard {
+  position: relative; border-radius: 16px; padding: 10px 12px 11px;
+  background: linear-gradient(135deg, rgba(110, 33, 176, .09), rgba(209, 59, 178, .07) 55%, rgba(243, 159, 95, .11));
+  border: 1px solid rgba(160, 110, 230, .32);
+  box-shadow: 0 6px 18px -12px rgba(110, 33, 176, .45);
+}
+html.dark .wl-acard {
+  background: linear-gradient(135deg, rgba(56, 22, 84, .62), rgba(30, 12, 46, .55) 60%, rgba(70, 30, 40, .4));
+  border-color: rgba(167, 139, 250, .3);
+  box-shadow: 0 0 18px -8px rgba(110, 33, 176, .6), 0 0 14px -10px rgba(243, 159, 95, .35);
+}
+.wl-acard-head { display: flex; gap: 10px; align-items: flex-start; }
+.wl-acard-icon {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: #fff;
+  background: linear-gradient(135deg, #6E21B0 0%, #B4309F 50%, #EB7B59 100%);
+  box-shadow: 0 0 12px -3px rgba(209, 59, 178, .55);
+}
+.wl-acard-text { min-width: 0; flex: 1; }
+.wl-acard-kind { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; font-weight: 500; color: #B4309F; }
+html.dark .wl-acard-kind { color: #F3A35F; }
+.wl-acard-line { font-size: 15px; line-height: 1.35; font-weight: 400; color: var(--wl-text); overflow-wrap: anywhere; }
+.wl-acard-detail { font-size: 12.5px; line-height: 1.4; color: var(--wl-text-soft); margin-top: 2px; overflow-wrap: anywhere; }
+.wl-acard-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.wl-abtn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 13px; border-radius: 12px;
+  font: 500 13px/1 Lexend, system-ui, sans-serif; text-decoration: none; cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; color: #6E21B0;
+  background: rgba(110, 33, 176, .08); border: 1px solid rgba(160, 110, 230, .42);
+  transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+}
+.wl-abtn:hover { background: rgba(110, 33, 176, .14); }
+.wl-abtn:active { transform: scale(.97); }
+html.dark .wl-abtn { color: #EFE9FF; background: rgba(20, 8, 36, .45); border-color: rgba(167, 139, 250, .38); }
+html.dark .wl-abtn:hover { background: rgba(56, 22, 84, .6); }
+.wl-abtn-primary, html.dark .wl-abtn-primary {
+  color: #fff; border-color: transparent;
+  background: linear-gradient(135deg, #6E21B0 0%, #B4309F 50%, #EB7B59 100%);
+  box-shadow: 0 0 14px -4px rgba(209, 59, 178, .6);
+}
+.wl-abtn-primary:hover, html.dark .wl-abtn-primary:hover { background: linear-gradient(135deg, #7A28C2 0%, #C23AAE 50%, #F08A68 100%); }
+.wl-abtn:focus-visible { outline: 2px solid rgba(242, 166, 226, .8); outline-offset: 2px; }
+.wl-acard-note { margin: 7px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--wl-text-soft); }
