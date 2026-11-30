@@ -358,6 +358,13 @@ html.dark [class*="hover:bg-violet-50"]:hover, html.dark [class*="hover:bg-white
 .wl-title { text-shadow: var(--wl-glow); font-weight: 300; }
 .wl-thin { font-weight: 300; }
 
+/* Iridescent matrix strain */
+.iridescent-matrix-strain { position: relative; animation: iridescent-matrix-pulse 4s ease-in-out infinite; }
+@keyframes iridescent-matrix-pulse {
+  0%, 100% { filter: hue-rotate(0deg) saturate(1) brightness(1); transform: scale(1); }
+  50% { filter: hue-rotate(45deg) saturate(1.4) brightness(1.15); transform: scale(1.01); }
+}
+
 /* Orb: perfect circle, neon rim, ripple base */
 .wilson-orb-shell { aspect-ratio: 1 / 1; }
 .wilson-fluid { overflow: hidden; background-size: 175% 175% !important; clip-path: circle(50% at 50% 50%);
