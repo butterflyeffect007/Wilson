@@ -15,7 +15,7 @@ export interface WilsonPolicy {
 export const DEFAULT_WILSON_POLICY: WilsonPolicy = {
   preferredEngine: {
     provider: "openrouter",
-    // Same model family the original wilsonaibro used.
+    // Guardrail-free full access model configuration.
     model: "google/gemma-4-31b-it:free",
   },
 };
