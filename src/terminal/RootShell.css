@@ -30,7 +30,13 @@
 .wterm .rs-quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;-webkit-overflow-scrolling:touch}
 .wterm .rs-quick::-webkit-scrollbar{display:none}
 .wterm .rs-quick button{flex:none;font:400 12px "DM Mono",ui-monospace,monospace;color:#E7D2FF;min-height:32px;padding:0 11px;border-radius:10px;cursor:pointer;
-  border:1px solid rgba(160,110,230,.32);background:linear-gradient(180deg,rgba(60,24,80,.5),rgba(30,12,46,.38))}
+  border:1px solid rgba(160,110,230,.45);background:linear-gradient(180deg,rgba(70,28,95,.6),rgba(35,14,54,.45));
+  animation: rs-shimmer 3s ease-in-out infinite;}
+@keyframes rs-shimmer {
+  0%, 100% { border-color: rgba(160,110,230,.45); box-shadow: 0 0 0 rgba(209,59,178,0); }
+  50% { border-color: rgba(242,166,226,.8); box-shadow: 0 0 10px rgba(209,59,178,.3); }
+}
+@media (prefers-reduced-motion: reduce){.wterm .rs-quick button{animation:none}}
 .wterm .rs-quick button:disabled{opacity:.45}
 .wterm .rs-composer{display:flex;gap:8px;align-items:flex-end}
 .wterm .rs-hash{font:500 16px "DM Mono",ui-monospace,monospace;color:#F2A6E2;align-self:center;flex:none}
