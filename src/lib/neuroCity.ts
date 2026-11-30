@@ -14,8 +14,9 @@ type Pulse = { e: number; t: number; speed: number; hue: number; life: number };
 
 const MAGENTA = 318;
 const VIOLET = 278;
+const CYAN = 190;
 const GOLD = 42;
-const HUES = [MAGENTA, VIOLET, GOLD, MAGENTA, VIOLET];
+const HUES = [MAGENTA, VIOLET, GOLD, CYAN, MAGENTA, VIOLET];
 
 function mulberry32(seed: number) {
   let s = seed >>> 0;
@@ -95,20 +96,21 @@ export function attachNeuroCity(
     const n = nodeCount(cssSize);
     const cx = w / 2;
     const cy = h / 2;
-    const R = w * 0.42;
+    const R = w * 0.44;
     nodes = [];
     for (let i = 0; i < n; i++) {
       // Denser toward the core, like a city from above
       const u = rand();
-      const rad = R * Math.pow(u, 0.55);
+      const rad = R * Math.pow(u, 0.5);
       const ang = rand() * Math.PI * 2;
+      const hue = rand() < 0.3 ? CYAN : rand() < 0.6 ? MAGENTA : VIOLET;
       const x = cx + Math.cos(ang) * rad;
       const y = cy + Math.sin(ang) * rad * 0.96;
       nodes.push({
         x,
         y,
         r: (0.45 + rand() * 0.7) * dpr,
-        hue: HUES[Math.floor(rand() * HUES.length)],
+        hue,
         spark: 0,
         phase: rand() * Math.PI * 2,
       });

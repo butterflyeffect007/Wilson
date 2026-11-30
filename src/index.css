@@ -390,7 +390,7 @@ html.dark [class*="hover:bg-violet-50"]:hover, html.dark [class*="hover:bg-white
 /* Orb: perfect circle, neon rim, ripple base */
 .wilson-orb-shell { aspect-ratio: 1 / 1; }
 .wilson-fluid { overflow: hidden; background-size: 175% 175% !important; clip-path: circle(50% at 50% 50%);
-  box-shadow: inset 0 0 18px rgba(255,255,255,.35); }
+  box-shadow: inset 0 0 24px rgba(255,255,255,.5), 0 0 35px rgba(209,59,178,.4); }
 .wl-orb-rim { position: absolute; inset: -3px; border-radius: 9999px; pointer-events: none;
   box-shadow: 0 0 0 1.5px var(--wl-rim), 0 0 28px 4px var(--wl-rim), inset 0 0 20px rgba(255,255,255,.25); }
 .wl-orb-base { position: absolute; left: 50%; bottom: -26px; width: 130%; height: 34px; transform: translateX(-50%);
