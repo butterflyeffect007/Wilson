@@ -149,3 +149,11 @@ html.dark .wa .priv{background:rgba(56,178,218,.07)}
 .wa .lfoot i{color:var(--text);opacity:.85}
 .wa .lfoot .links{display:flex;justify-content:center;gap:16px;margin-top:8px}
 .wa .lfoot .links button{font-size:12px;color:var(--text);opacity:.85;background:none;border:0;padding:4px 2px;cursor:pointer;font-family:inherit}
+@keyframes cashapp-shimmer {
+  0% { opacity: 0.8; filter: brightness(1); }
+  50% { opacity: 1; filter: brightness(1.2); }
+  100% { opacity: 0.8; filter: brightness(1); }
+}
+.wa .cashapp-shimmer {
+  animation: cashapp-shimmer 2.5s infinite ease-in-out;
+}
