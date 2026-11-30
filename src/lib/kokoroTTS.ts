@@ -31,7 +31,7 @@ import { attachAudio, detachAudio, getAudioContext, setSpeakingFlag, unlockAudio
 import { primeScreenAwake } from "./screenAwake";
 import { ensurePuck, getPuckProgress, getPuckState, puckBlockedReason, puckCancel, puckSupported, puckSynth, subscribePuck, waitForPuck } from "./puckVoice";
 import { createOrderedSpeaker, FatalVoiceError, firstSuccess, splitAtPauses, splitToLimit, takeChunks, withRetry } from "./voiceQueue";
-import { trimContinuationOverlap } from "./continueReply";
+import { unspokenTail } from "./continueReply";
 
 /* ---- the locked voice (one per session; changed only from Settings) ---- */
 export type VoiceId = "edge-brian" | "edge-andrew" | "gemini" | "aura-orion" | "puck-device";
@@ -336,7 +336,13 @@ function playBlob(blob: Blob, my: number, attempt = 0, startAt = 0): Promise<boo
     const fail = (why: string) => { dbg("audio playback failed", why); settle(false); };
     const onErr = () => fail(a.error ? `MediaError code ${a.error.code} ${a.error.message ?? ""}` : "unknown media error");
     const onTime = () => { if (isFinite(a.currentTime) && a.currentTime > maxTime) maxTime = a.currentTime; };
-    const onPlaying = () => { started = true; ignorePause = false; };
+    const onPlaying = () => {
+      started = true; ignorePause = false;
+      // If we meant to resume mid-clip, never let the element start over from 0.
+      if (startAt > 0.05) {
+        try { if (!isFinite(a.currentTime) || a.currentTime + 0.2 < startAt) a.currentTime = startAt; } catch { /* seek is best-effort */ }
+      }
+    };
     const onCanPlay = () => {
       if (settled || my !== generation || started) return;
       if (startAt > 0.05 && !(isFinite(a.duration) && a.duration > startAt)) return;
@@ -789,19 +795,18 @@ export function startSpeechStream(speed: number = SPEED, hooks: StreamHooks = {}
     finish: (t) => {
       if (my !== generation || done) return;
       done = true;
-      // Final text may differ from streamed text (tags stripped). Never rewind into words already
-      // handed to the speaker — that made him say the same sentences twice. Speak only the new tail.
+      // Final text may differ from streamed text (tags stripped). Compare against
+      // words already queued, not the leftover buffer (the buffer has not been
+      // spoken yet). Queue only the unspoken tail — never the opening again.
+      // If we cannot sync, fall back to the leftover buffer so the ending is
+      // not dropped; still never restart from the top.
       const speakableFinal = toSpeakable(t);
-      const already = [spoken, buffer].filter(Boolean).join(" ");
+      const leftover = buffer;
       buffer = "";
-      const rest = trimContinuationOverlap(already, speakableFinal);
-      // Always prefer the trimmed remainder of the final text so a streaming mismatch cannot drop the end.
-      if (rest && rest.length > 8) {
-        dispatch(rest);
-      } else if (speakableFinal && !already) {
-        // Nothing spoken yet — speak the whole thing.
-        dispatch(speakableFinal);
-      }
+      const rest = unspokenTail(spoken, speakableFinal);
+      if (rest) dispatch(rest);
+      else if (leftover) dispatch(leftover);
+      else if (speakableFinal && !spoken) dispatch(speakableFinal);
       fullText = t;
       speaker.finish();
     },

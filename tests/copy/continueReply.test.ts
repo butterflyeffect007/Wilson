@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   looksMidSentence, shouldContinue, trimContinuationOverlap, continueAddedNothing,
+  unspokenTail,
   REPLY_MAX_TOKENS, MAX_CONTINUES,
 } from '../../src/lib/continueReply.ts';
 
@@ -51,4 +52,42 @@ test('trimContinuationOverlap drops a repeated tail and a continue preamble', ()
   assert.equal(trimContinuationOverlap('Hello.', 'Brand new sentence.'), 'Brand new sentence.');
   assert.equal(continueAddedNothing(incoming, ''), true);
   assert.equal(continueAddedNothing(incoming, 'the rhetoric and compare the ledgers.'), false);
+});
+
+test('unspokenTail: a long already-spoken prefix is not replayed from the start', () => {
+  const start = 'Hey Jenny. ' + 'This is a long thought that keeps going with more detail. '.repeat(40);
+  const ending = 'And this is the closing I really want you to hear, all the way to the last word.';
+  const final = (start + ending).replace(/\s+/g, ' ').trim();
+  const already = final.slice(0, final.length - ending.length).trim();
+  assert.ok(already.length > 1200, 'setup: already must be longer than the old 1200-char search cap');
+  assert.equal(unspokenTail(already, final), ending);
+  // The old trimContinuationOverlap helper would have returned the whole reply.
+  const old = trimContinuationOverlap(already, final);
+  assert.equal(old.startsWith('Hey Jenny.'), true);
+});
+
+test('unspokenTail: leftover markdown in the buffer does not restart the reply', () => {
+  const spoken = 'Hello Jenny. This is the first part.';
+  const buffer = 'And **here** is the last bit that did not get flushed.';
+  // finish() normalizes the buffer the same way spoken pieces are normalized
+  const already = [spoken, buffer.replace(/\*\*/g, '')].join(' ');
+  const final = 'Hello Jenny. This is the first part. And here is the last bit that did not get flushed.';
+  assert.equal(unspokenTail(already, final), '');
+  // Mismatched markdown still only yields the unspoken tail, never the opening.
+  assert.equal(
+    unspokenTail(spoken + ' ' + buffer, final),
+    'here is the last bit that did not get flushed.',
+  );
+});
+
+test('unspokenTail: a short ending is still spoken, and a full match queues nothing', () => {
+  assert.equal(unspokenTail('Hello Jenny. I can do that.', 'Hello Jenny. I can do that. Yes.'), 'Yes.');
+  assert.equal(unspokenTail('Hello Jenny. I can do that.', 'Hello Jenny. I can do that.'), '');
+  assert.equal(unspokenTail('', 'Hello Jenny.'), 'Hello Jenny.');
+});
+
+test('unspokenTail: never restarts from the top when the texts do not line up', () => {
+  const already = 'Hey Jenny. I was just telling you about the first half of this idea in some detail.';
+  const unrelated = 'Something completely different starts here and goes on for a while.';
+  assert.equal(unspokenTail(already, unrelated), '');
 });
