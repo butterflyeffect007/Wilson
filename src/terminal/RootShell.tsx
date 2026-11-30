@@ -11,6 +11,8 @@ function secs(ms: number) {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
+const QUICK = ["uptime", "df -h", "free -m", "uname -a", "ps aux", "docker ps", "systemctl status"];
+
 function pillOf(r: RootRun, now: number): { text: string; cls: string } {
   if (r.status === "error") return { text: "didn't run", cls: " bad" };
   if (r.status === "done") return r.code === 0 ? { text: `exit 0 · ${(r.ms || 0) < 1000 ? `${r.ms || 0}ms` : secs(r.ms || 0)}`, cls: " ok" } : { text: `exit ${r.code ?? "?"}`, cls: " bad" };
