@@ -324,9 +324,19 @@ export default function App() {
         0%, 100% { box-shadow: 0 0 15px rgba(139, 92, 246, 0.3), inset 0 0 15px rgba(196, 181, 253, 0.2); }
         50% { box-shadow: 0 0 25px rgba(167, 139, 250, 0.6), inset 0 0 20px rgba(221, 214, 254, 0.4); }
       }
+      @keyframes metalShimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
       .neon-glass-worker {
         animation: neonGlowPulse 4s infinite ease-in-out;
         backdrop-filter: blur(16px);
+      }
+      .neon-glass-metal {
+        animation: neonGlowPulse 4s infinite ease-in-out;
+        backdrop-filter: blur(16px);
+        background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(220,210,255,0.2) 50%, rgba(255,255,255,0.4) 100%);
+        background-size: 200% 200%;
       }
     `;
     document.head.appendChild(styleEl);
@@ -1144,6 +1154,22 @@ export default function App() {
         <div className="flex gap-2">
           <button type="button" onClick={() => setPushMsg("Node worker pool synchronized")} className="flex-1 py-2 px-3 rounded-xl bg-violet-600 text-white text-[13px] font-medium shadow-md hover:bg-violet-500 transition">Sync Nodes</button>
           <button type="button" onClick={() => setPushMsg("Worker cache cleared")} className="py-2 px-3 rounded-xl bg-violet-100/80 text-violet-800 text-[13px] font-medium hover:bg-violet-200 transition">Clear Cache</button>
+        </div>
+      </div>
+
+      {/* Systems Architecture & Metal inspector card */}
+      <div className="my-3 p-4 glass-strong rounded-3xl border border-violet-400/30 shadow-xl neon-glass-metal">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[14px] font-semibold text-violet-950 flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+            Systems Architecture & Metal
+          </span>
+          <span className="text-[12px] px-2 py-0.5 rounded-full bg-cyan-200/60 text-cyan-900 font-mono">Metal</span>
+        </div>
+        <p className="text-[13px] text-violet-900/80 mb-3">Inspect hardware acceleration bindings, low-level rendering pipelines, and kernel bridges.</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setPushMsg("Metal pipeline optimized")} className="flex-1 py-2 px-3 rounded-xl bg-cyan-600 text-white text-[13px] font-medium shadow-md hover:bg-cyan-500 transition">Optimize Pipeline</button>
+          <button type="button" onClick={() => setPushMsg("Hardware telemetry refreshed")} className="py-2 px-3 rounded-xl bg-violet-100/80 text-violet-800 text-[13px] font-medium hover:bg-violet-200 transition">Telemetry</button>
         </div>
       </div>
 
