@@ -365,6 +365,21 @@ html.dark [class*="hover:bg-violet-50"]:hover, html.dark [class*="hover:bg-white
   50% { filter: hue-rotate(45deg) saturate(1.4) brightness(1.15); transform: scale(1.01); }
 }
 
+.iridescent-matrix-shimmer {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 20%, rgba(209,59,178,.35) 40%, rgba(56,178,218,.35) 60%, transparent 80%);
+  background-size: 200% 200%;
+  animation: iridescent-shimmer-flow 3s linear infinite;
+  mix-blend-mode: overlay;
+}
+@keyframes iridescent-shimmer-flow {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* Orb: perfect circle, neon rim, ripple base */
 .wilson-orb-shell { aspect-ratio: 1 / 1; }
 .wilson-fluid { overflow: hidden; background-size: 175% 175% !important; clip-path: circle(50% at 50% 50%);
