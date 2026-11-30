@@ -203,6 +203,10 @@ export async function runToolLoop(
   };
 }
 
+export async function runOmniOracle(userInput: string, opts: OracleOpts): Promise<OracleTurn> {
+  return runOracle(userInput, opts);
+}
+
 export async function runOracle(userInput: string, opts: OracleOpts): Promise<OracleTurn> {
   const text = userInput.trim();
   if (!text && !opts.image) {
