@@ -16,6 +16,7 @@ import {
   submitForReview, approveSelfFix, declineSelfFix, undoSelfFix, fetchPushes, fetchPushStatus,
   type PushLiveStatus, type SelfFixProposal, type SelfFixView,
 } from "./selfFix";
+import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
 import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
 import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
@@ -106,7 +107,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [fixErr, setFixErr] = useState("");
   const [mode, setModeState] = useState<TermMode>(() => (e2eFix || !cachedIsAdmin() ? "python" : loadMode()));
   const [liveStatus, setLiveStatus] = useState<PushLiveStatus | null>(null);
-  const [history, setHistory] = useState<SelfFixProposal[]>([]);
+  const [history, setHistory] = useState<SelfFixProposal[]>(() => loadFixHistory());
   const [building, setBuilding] = useState<string[] | null>(null);
   const buildAbort = useRef<AbortController | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -144,7 +145,11 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
 
   const refreshHistory = useCallback(async () => {
     if (!realFix) return;
-    try { setHistory(await fetchPushes()); } catch { /* offline: keep what we have */ }
+    try {
+      const list = mergeFixList(await fetchPushes(), null);
+      saveFixHistory(list);
+      setHistory(list);
+    } catch { /* offline: keep the list already saved on this phone */ }
   }, [realFix]);
   useEffect(() => { void refreshHistory(); }, [refreshHistory]);
 
@@ -487,6 +492,24 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
   const onDiscardDraft = () => { setProposal(null); saveSelfFix(null); setLiveStatus(null); setFixErr(""); };
   const onPushDone = () => { setProposal(null); saveSelfFix(null); setLiveStatus(null); setFixView(null); setFixErr(""); void refreshHistory(); };
+  const onOpenFix = (p: SelfFixProposal) => {
+    if (fixBusy || looping || building) return;
+    if (proposal && (proposal.id || "local-draft") !== (p.id || "local-draft")) {
+      const kept = mergeFixList(history, proposal);
+      setHistory(kept);
+      saveFixHistory(kept);
+    }
+    setFixErr("");
+    setPreviewUrl(null);
+    setLiveStatus(null);
+    setFixView(null);
+    setProposal(p);
+    saveSelfFix(p);
+    setMode("fix");
+    requestAnimationFrame(() => {
+      document.querySelector('[data-testid="sf-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
   const onStopBuild = () => { buildAbort.current?.abort(); };
   const stepNow = proposal ? stepperFor(
     (liveStatus?.status || proposal.status || "draft") as NonNullable<SelfFixProposal["status"]>,
@@ -516,6 +539,8 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     hlRef.current.scrollLeft = taRef.current.scrollLeft;
   };
 
+  const fixList = mergeFixList(history, proposal).slice(0, 10);
+  const waitingCount = fixList.filter((h) => h.status === "review").length;
   const admitted = allowed && serverOk;
   if (!admitted) {
     return (
@@ -589,6 +614,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
           {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (mode === "fix" || !!proposal || !!building) && (
             <>
+              {!proposal && !building && fixList.length > 0 && (
+                <EarlierChanges items={fixList} busy={fixBusy || looping || !!building} onOpen={onOpenFix} />
+              )}
               <ChangeCard
                 proposal={proposal}
                 status={liveStatus && proposal && liveStatus.id === proposal.id ? liveStatus : null}
@@ -603,7 +631,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 onDone={onPushDone}
                 onStop={onStopBuild}
               />
-              <EarlierChanges items={history.filter((h) => h.id !== proposal?.id).slice(0, 10)} busy={fixBusy} onUndo={(p) => void onUndoFix(p)} />
+              {(proposal || building) && fixList.length > 0 && (
+                <EarlierChanges items={fixList} currentId={proposal?.id} busy={fixBusy || looping || !!building} onOpen={onOpenFix} />
+              )}
               <div className="sf-pylink">
                 <button type="button" data-testid="mode-python" disabled={looping} onClick={() => { setMode("python"); setTab("terminal"); }}>Run Python on this phone <b>›</b></button>
               </div>
@@ -611,7 +641,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           )}
           {fixView !== "review" && fixView !== "live" && mode === "python" && canUseSelfFix() && !e2eFix && (
             <button type="button" className="sf-back-fix" data-testid="mode-fix" disabled={looping} onClick={() => setMode("fix")}>
-              ‹ Back to fixing Wilson{proposal?.status === "review" ? " · a change is waiting" : ""}
+              ‹ Back to fixing Wilson{waitingCount ? " · a change is waiting" : ""}
             </button>
           )}
           {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "terminal" && (
