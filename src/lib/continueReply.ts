@@ -105,3 +105,63 @@ export function continueAddedNothing(incoming: string, trimmed: string): boolean
   if (out.length < 24 && inc.length >= 80) return true;
   return false;
 }
+
+/** Collapse whitespace so streamed pieces and the final text can be compared fairly. */
+function packWords(s: string): string {
+  return (s || "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The part of `finalText` that has not already been handed to the speaker.
+ *
+ * This is the opposite of trimContinuationOverlap: that helper looks for a *suffix*
+ * of the previous text at the *start* of a continue chunk, and only searches 1200
+ * characters. Using it on a finished reply re-queued the opening of any blurb
+ * longer than 1200 characters (and any reply whose leftover buffer still had
+ * markdown), so Wilson would repeat the top and sometimes never reach the end.
+ *
+ * Never returns a string that restarts from the beginning once something has
+ * already been spoken. If we cannot find a safe sync point, return "" rather
+ * than repeating the opening; the leftover buffer should be flushed first.
+ */
+export function unspokenTail(alreadySpoken: string, finalText: string): string {
+  const already = packWords(alreadySpoken);
+  const final = packWords(finalText);
+  if (!final) return "";
+  if (!already) return final;
+  if (final === already) return "";
+  if (final.startsWith(already)) return final.slice(already.length).trim();
+  if (already.startsWith(final)) return ""; // final is a prefix of what was queued (tags stripped)
+
+  const a = already.toLowerCase();
+  const b = final.toLowerCase();
+  let i = 0;
+  const n = Math.min(a.length, b.length);
+  while (i < n && a[i] === b[i]) i++;
+  if (i > 0 && i < already.length) {
+    const midWord = !/\s/.test(already[i - 1]) && (i >= final.length || !/\s/.test(final[i] ?? " "));
+    if (midWord) {
+      const prev = already.lastIndexOf(" ", i - 1);
+      i = prev >= 0 ? prev + 1 : 0;
+    }
+  }
+  const minOk = Math.min(24, Math.max(8, Math.floor(already.length * 0.5)));
+  if (i >= minOk) return final.slice(i).trim();
+
+  const words = already.split(" ").filter(Boolean);
+  const top = Math.min(words.length, 12);
+  for (let w = top; w >= 5; w--) {
+    const suf = words.slice(-w).join(" ");
+    const at = b.lastIndexOf(suf.toLowerCase());
+    if (at >= 0) return final.slice(at + suf.length).trim();
+  }
+
+  const sentences = already.split(/(?<=[.!?])\s+/).filter((s) => s.length >= 12);
+  if (sentences.length) {
+    const last = sentences[sentences.length - 1];
+    const at = b.lastIndexOf(last.toLowerCase());
+    if (at >= 0) return final.slice(at + last.length).trim();
+  }
+
+  return "";
+}
