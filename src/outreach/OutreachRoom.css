@@ -1,0 +1,26 @@
+/* Outreach Queue: reuses the Jobs room glass (JobsRoom.css, .wjobs). Only the extra pieces live here. No white buttons. */
+.wout .stagebar{display:flex;gap:4px;padding:3px;border-radius:14px;margin:0 0 8px;background:rgba(20,8,36,.5);border:1px solid rgba(160,110,230,.2)}
+.wout .stagebar button{flex:1;border:0;background:none;color:var(--soft);font:500 11.5px/1.1 Lexend,sans-serif;padding:8px 2px;border-radius:10px;cursor:pointer}
+.wout .stagebar .on{background:linear-gradient(180deg,rgba(70,28,100,.7),rgba(40,16,64,.55));color:var(--text);border:1px solid rgba(160,110,230,.28)}
+.wout .field{width:100%;box-sizing:border-box;min-height:38px;padding:8px 11px;border-radius:12px;font-size:16px;color:var(--text);
+  background:linear-gradient(180deg,rgba(7,3,16,.55),rgba(16,6,28,.5));border:1px solid rgba(160,110,230,.32);outline:none}
+.wout .field:focus{border-color:rgba(242,166,226,.65);box-shadow:0 0 0 3px rgba(209,59,178,.18)}
+.wout textarea.field{min-height:180px;line-height:1.45;resize:vertical}
+.wout .row{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+.wout .row .field{flex:1}
+.wout .setup{margin:4px 0 12px;padding:11px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(30,12,46,.62),rgba(16,6,28,.55));border:1px solid var(--border)}
+.wout .setup h2{margin:0 0 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ember);font-weight:500}
+.wout .rank{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;margin-right:6px;font-size:11px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,#6E21B0 0%,#B4309F 50%,#EB7B59 100%);vertical-align:1px}
+.wout .card .draft-box{max-height:none;font-size:13px}
+.wout .card .subject{font-size:12px;color:var(--ember);margin:8px 0 -4px}
+.wout .reasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.wout .hint{font-size:11px;color:var(--soft);margin:6px 0 0;line-height:1.4}
+.wout .run{margin:0 0 8px;padding:10px 12px;border-radius:14px;font-size:12px;line-height:1.45;
+  background:linear-gradient(180deg,rgba(56,22,84,.5),rgba(30,12,46,.45));border:1px solid rgba(160,110,230,.28)}
+.wout .run b{font-weight:500;color:var(--text)}
+.wout .run .err{color:#F7B3C4}
+.wout .run ul{margin:4px 0 0;padding-left:16px;color:var(--soft)}
+.wout .counts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.wout .toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft);margin-top:4px}
+.wout .toggle input{accent-color:#D13BB2;width:16px;height:16px}
