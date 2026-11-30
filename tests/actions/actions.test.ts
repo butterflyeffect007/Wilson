@@ -114,3 +114,19 @@ test("a reply that is only an action line still gets a sentence", async () => {
   assert.match(actionsOnlyReply('<action>{"type":"text","to":"Sam","body":"Running late"}</action>'), /press Send/);
   assert.equal(actionsOnlyReply("<action>junk</action>"), "");
 });
+
+test("multi-line email bodies inside the JSON still parse", () => {
+  const raw = '<action>{"type":"email","subject":"Waitlist","body":"Hi me,\n\nOpen it Friday.\n— J",}</action>';
+  assert.deepEqual(extractActions(raw), [{ type: "email", subject: "Waitlist", body: "Hi me,\n\nOpen it Friday.\n— J" }]);
+});
+
+test("her words fill in who a text is to when his card left it out", () => {
+  const raw = '<action>{"type":"text","body":"Running about 10 late!"}</action>';
+  assert.deepEqual(collectActions("text Sam I'm running late", raw, NOW), [{ type: "text", to: "Sam", body: "Running about 10 late!" }]);
+});
+
+test("an unreadable action line still yields a sentence when her words make the card", async () => {
+  const { actionsOnlyReply } = await import("../../src/actions/parse.ts");
+  assert.match(actionsOnlyReply("<action>{oops</action>", "directions to Zilker Park"), /route/);
+  assert.equal(actionsOnlyReply("<action>{oops</action>", "how are you"), "");
+});

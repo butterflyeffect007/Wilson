@@ -728,7 +728,7 @@ export default function App() {
           // A mid-sentence local cut also escalates so the live stream can finish the thought.
           if (gen.reply) {
             const parsedLocal = parseAndStripTags(gen.reply);
-            const clean = parsedLocal.clean || actionsOnlyReply(gen.reply); // a reply that is only action cards is not empty
+            const clean = parsedLocal.clean || actionsOnlyReply(gen.reply, content); // a reply that is only action cards is not empty
             const { vibe: newVibe, dream } = parsedLocal;
             if (clean && !shouldContinue(undefined, clean)) {
               usedLocal = true;
@@ -810,7 +810,7 @@ export default function App() {
           }
 
           const parsedReply = parseAndStripTags(raw);
-          const clean = parsedReply.clean || actionsOnlyReply(raw); // a reply that is only action cards is not empty
+          const clean = parsedReply.clean || actionsOnlyReply(raw, content); // a reply that is only action cards is not empty
           const { vibe: newVibe, dream } = parsedReply;
           let finalText = clean;
           if (result.finishReason === "aborted") {

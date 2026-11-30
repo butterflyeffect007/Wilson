@@ -120,13 +120,38 @@ export function sanitizeAction(raw: unknown): CardAction | null {
   return null;
 }
 
+/** Models often put real line breaks inside JSON strings (an email body). Escape them, only inside strings. */
+export function escapeNewlinesInStrings(json: string): string {
+  let out = "", inStr = false, esc = false;
+  for (const ch of json) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === "\\") { esc = true; out += ch; continue; }
+      if (ch === '"') inStr = false;
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === "\r") continue;
+      if (ch === "\t") { out += "\\t"; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') inStr = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function parseLoose(body: string): unknown {
+  try { return JSON.parse(body); } catch { /* try the forgiving form */ }
+  return JSON.parse(escapeNewlinesInStrings(body).replace(/,\s*([}\]])/g, "$1"));
+}
+
 /** Pull Wilson's proposed actions out of a finished reply. Bad JSON is ignored, never shown. */
 export function extractActions(raw: string): CardAction[] {
   const out: CardAction[] = [];
   for (const m of raw.matchAll(CLOSED_RE)) {
     const body = m[1].trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
     try {
-      const parsed = JSON.parse(body);
+      const parsed = parseLoose(body);
       for (const p of Array.isArray(parsed) ? parsed : [parsed]) {
         const a = sanitizeAction(p);
         if (a) out.push(a);
@@ -210,10 +235,15 @@ export function inferFromUser(userText: string, reply = "", now = new Date()): C
 export function collectActions(userText: string, rawReply: string, now = new Date()): CardAction[] {
   const own = extractActions(rawReply);
   const seen = new Set(own.map((a) => a.type));
-  const extra = inferFromUser(userText, rawReply, now).filter((a) => !seen.has(a.type));
-  // A time in her own words is the ground truth; it wins over a model-guessed time on his calendar card.
-  const mine = inferFromUser(userText, rawReply, now).find((a) => a.type === "calendar");
-  const fixed = own.map((a) => (a.type === "calendar" && mine?.type === "calendar" ? { ...a, start: mine.start, end: mine.end } : a));
+  // Her own words fill in what his card left out (e.g. who a text is to), and a time she said wins over his guess.
+  const inferred = inferFromUser(userText, rawReply, now);
+  const fixed = own.map((a) => {
+    const mine = inferred.find((b) => b.type === a.type);
+    if (!mine) return a;
+    if (a.type === "calendar" && mine.type === "calendar") return { ...a, start: mine.start, end: mine.end };
+    return { ...mine, ...a } as CardAction;
+  });
+  const extra = inferred.filter((a) => !seen.has(a.type));
   const out: CardAction[] = [];
   for (const a of [...fixed, ...extra]) {
     if (out.some((b) => b.type === a.type && JSON.stringify(b) === JSON.stringify(a))) continue;
@@ -254,7 +284,10 @@ const ONLY_LINE: Record<CardAction["type"], string> = {
 };
 
 /** When a reply is nothing but action lines, give it one honest sentence instead of treating it as empty. */
-export function actionsOnlyReply(raw: string): string {
+export function actionsOnlyReply(raw: string, userText = ""): string {
   const a = extractActions(raw);
-  return a.length ? ONLY_LINE[a[0].type] : "";
+  if (a.length) return ONLY_LINE[a[0].type];
+  // His action line was unreadable, but her words make the card on their own.
+  const mine = /<action\b/i.test(raw) && userText ? inferFromUser(userText, raw) : [];
+  return mine.length ? ONLY_LINE[mine[0].type] : "";
 }
