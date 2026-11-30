@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "items": {
+    "quiet-hours": {
+      "attempts": 0,
+      "lastError": null,
+      "status": "proposed",
+      "pr": 71
+    }
+  },
+  "lastRun": {
+    "at": "2026-11-30T12:06:17.436Z",
+    "trigger": "manual",
+    "ok": true,
+    "itemId": "quiet-hours",
+    "prNumber": 71,
+    "title": "Quiet hours helper for speaking first",
+    "summary": "Adds pure functions to calculate if a given time falls within quiet hours in America/Chicago time and find the next allowed time, ensuring Wilson never pings Jenny at night.",
+    "model": "gemini-3.5-flash-lite",
+    "diff": [
+      {
+        "kind": "file",
+        "text": "quietHours.ts"
+      },
+      {
+        "kind": "add",
+        "text": "/**"
+      },
+      {
+        "kind": "add",
+        "text": " * Determine whether a moment falls inside quiet hours (America/Chicago time)"
+      },
+      {
+        "kind": "add",
+        "text": " * and find the next allowed time outside quiet hours."
+      },
+      {
+        "kind": "add",
+        "text": " */"
+      },
+      {
+        "kind": "add",
+        "text": "function getChicagoHour(date: Date): number {"
+      },
+      {
+        "kind": "add",
+        "text": "  const formatter = new Intl.DateTimeFormat(\"en-US\", {"
+      },
+      {
+        "kind": "add",
+        "text": "    timeZone: \"America/Chicago\","
+      },
+      {
+        "kind": "add",
+        "text": "    hour: \"numeric\","
+      },
+      {
+        "kind": "add",
+        "text": "    hour12: false,"
+      },
+      {
+        "kind": "add",
+        "text": "  });"
+      },
+      {
+        "kind": "add",
+        "text": "  const parts = formatter.formatToParts(date);"
+      },
+      {
+        "kind": "add",
+        "text": "  const hourPart = parts.find((p) => p.type === \"hour\");"
+      },
+      {
+        "kind": "add",
+        "text": "  const hr = hourPart ? parseInt(hourPart.value, 10) : date.getHours();"
+      },
+      {
+        "kind": "add",
+        "text": "  return isNaN(hr) ? 0 : hr;"
+      },
+      {
+        "kind": "add",
+        "text": "}"
+      },
+      {
+        "kind": "add",
+        "text": "export function isQuietHour(date: Date, startHour = 22, endHour = 7): boolean {"
+      },
+      {
+        "kind": "add",
+        "text": "  const hour = getChicagoHour(date);"
+      },
+      {
+        "kind": "add",
+        "text": "  if (startHour === endHour) return false;"
+      },
+      {
+        "kind": "add",
+        "text": "  if (startHour < endHour) {"
+      },
+      {
+        "kind": "add",
+        "text": "    return hour >= startHour && hour < endHour;"
+      },
+      {
+        "kind": "add",
+        "text": "  } else {"
+      },
+      {
+        "kind": "add",
+        "text": "    return hour >= startHour || hour < endHour;"
+      },
+      {
+        "kind": "add",
+        "text": "  }"
+      },
+      {
+        "kind": "add",
+        "text": "export function nextAllowedTime(date: Date, startHour = 22, endHour = 7): Date {"
+      },
+      {
+        "kind": "add",
+        "text": "  let candidate = new Date(date.getTime());"
+      },
+      {
+        "kind": "add",
+        "text": "  let guard = 0;"
+      },
+      {
+        "kind": "add",
+        "text": "  while (isQuietHour(candidate, startHour, endHour) && guard < 48) {"
+      },
+      {
+        "kind": "add",
+        "text": "    candidate = new Date(candidate.getTime() + 3600 * 1000);"
+      },
+      {
+        "kind": "add",
+        "text": "    const hr = getChicagoHour(candidate);"
+      },
+      {
+        "kind": "add",
+        "text": "    if (hr === endHour) {"
+      },
+      {
+        "kind": "add",
+        "text": "      // Fast forward past the hour boundary if we just hit endHour exactly"
+      },
+      {
+        "kind": "add",
+        "text": "    }"
+      },
+      {
+        "kind": "add",
+        "text": "    guard++;"
+      },
+      {
+        "kind": "add",
+        "text": "  return candidate;"
+      }
+    ]
+  },
+  "cronDay": null,
+  "manual": {
+    "day": "2026-11-30",
+    "count": 1
+  },
+  "updatedAt": "2026-11-30T12:06:17.436Z"
+}
