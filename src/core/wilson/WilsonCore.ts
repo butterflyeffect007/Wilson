@@ -44,8 +44,10 @@ export interface TurnContext {
   suggest?: boolean;
   /** Architect-only persistent goal anchor (Tachometer Protocol). weave=true on the turns it should surface. */
   stateOfYou?: string;
-  /** Quiet cross-session memory (intent, pacing, threads, recaps), compact. */
+  /** Quiet cross-session memory (intent, pacing, threads, recaps), compact and filtered. */
   quietMemory?: string;
+  /** Extractive recap of earlier turns in this same thread (beyond the live window). */
+  threadRecap?: string;
   anchor?: { vision: string; weave: boolean } | null;
   /** Current local interface diagnostics used for evidence-based troubleshooting. */
   runtimeStatus?: string;
@@ -55,11 +57,18 @@ export interface TurnContext {
   cognitiveGuidance?: string;
 }
 
-/** Builds Wilson's one system prompt: identity + principles + turn context. */
+/** Builds Wilson's one system prompt: identity + addressee + turn context.
+ *  Long principles list is omitted here because the identity block already covers it.
+ *  The worker caps a single message at 8,000 characters; the adapter splits if needed.
+ */
 export function buildSystemContext(ctx: TurnContext = {}): string {
   const isArch = !!ctx.isArchitect;
   const personName = ctx.personName?.trim() || (isArch ? "Jenny" : null);
   const who = personName || (isArch ? "Jenny" : "this person");
+  const p = isArch ? "her" : "their";
+  const Psubj = isArch ? "She" : "They";
+  const psubj = isArch ? "she" : "they";
+  const pobj = isArch ? "her" : "them";
   const parts = [
     WILSON_SYSTEM_CONTEXT,
     WILSON_PRINCIPLES,
@@ -67,18 +76,17 @@ export function buildSystemContext(ctx: TurnContext = {}): string {
     buildAddresseeContext({ isArchitect: isArch, personName }),
   ];
   if (ctx.cognitiveGuidance) parts.push(ctx.cognitiveGuidance);
+  if (ctx.threadRecap) parts.push(ctx.threadRecap);
   if (ctx.memory) parts.push(ctx.memory);
   if (ctx.runtimeStatus) parts.push(`[LIVE WILSON INTERFACE DIAGNOSTICS — current session]\n${ctx.runtimeStatus}\nUse this snapshot to distinguish text generation, voice synthesis, playback, and microphone input. Do not claim a feature works unless the snapshot supports it.`);
   if (ctx.lessons?.length) parts.push(`[What Wilson has learned from ${who} — always follow these]\n${ctx.lessons.map((l) => `- ${l}`).join("\n")}`);
-  if (ctx.newLesson) parts.push(`[${isArch ? "She" : "They"} just corrected you] New lesson saved: "${ctx.newLesson}". Start your reply with one short, calm line confirming you'll remember it (e.g. "Got it — I'll remember that."), then continue normally.`);
-  if (ctx.recalled?.length) parts.push(`[Things you remember about ${isArch ? "her" : "their"} life — people, projects, goals, preferences. Weave in only what genuinely fits this moment, naturally, the way a friend would ("How's Charlie doing?"); never list them or say "according to my memory"]\n${ctx.recalled.map((r) => `- ${r}`).join("\n")}`);
+  if (ctx.newLesson) parts.push(`[${Psubj} just corrected you] New lesson saved: "${ctx.newLesson}". Start your reply with one short, calm line confirming you'll remember it (e.g. "Got it — I'll remember that."), then continue normally.`);
+  if (ctx.recalled?.length) parts.push(`[Things you remember about ${p} life — people, projects, goals, preferences. Weave in only what genuinely fits this moment, naturally, the way a friend would ("How's Charlie doing?"); never list them or say "according to my memory"]\n${ctx.recalled.map((r) => `- ${r}`).join("\n")}`);
   if (ctx.suggest) {
-    parts.push(isArch
-      ? `[Gentle suggestion allowed this turn] If it fits naturally, end with ONE brief, optional next-step offer tied to her goals, projects, or people (e.g. "Want me to sketch a plan for that?"). Skip it if it would feel forced or she's upset.`
-      : `[Gentle suggestion allowed this turn] If it fits naturally, end with ONE brief, optional next-step offer tied to their goals, projects, or people (e.g. "Want me to sketch a plan for that?"). Skip it if it would feel forced or they're upset.`);
+    parts.push(`[Gentle suggestion allowed this turn] If it fits naturally, end with ONE brief, optional next-step offer tied to ${p} goals, projects, or people (e.g. "Want me to sketch a plan for that?"). Skip it if it would feel forced or ${psubj}'${isArch ? "s" : "re"} upset.`);
   }
   if (ctx.stateOfYou) parts.push(ctx.stateOfYou);
-  // Quiet memory is still stored/synced, but no longer injected into chat (it pulled build/dashboard threads into every reply).
+  if (ctx.quietMemory) parts.push(ctx.quietMemory);
   if (ctx.anchor && isArch) parts.push(`[Tachometer Protocol — the Architect's driving vision] "${ctx.anchor.vision}". This is Jenny's personal horizon for Wilson. ${ctx.anchor.weave ? "This turn, if it fits naturally, weave one brief nod to it into your pacing or encouragement (a line, not a speech). Skip it if she's upset or it would feel forced." : "Hold it in mind silently; don't mention it this turn."}`);
   if (isArch) {
     parts.push(`[Fully Omni Wilson] You are fully Omni Wilson, operating as an omnipresent intelligence with complete access to all tools, live web, local memory, and oracle capabilities.`);
@@ -105,6 +113,7 @@ export function buildSystemContext(ctx: TurnContext = {}): string {
 - Anti-loop: once the conversation moves on, let earlier talking points go; don't keep circling back to them unless they do.`);
     parts.push(`[Tone continuity] Shift energy freely with their mood — redline bursts, grounded analysis, expansive dreaming — but you stay the same Wilson in every register: same identity, same memory of ${who}, same relationship. A mood change never resets who you are or what you know about ${who}.`);
   }
+
   if (ctx.speakerName) parts.push(`[Voice recognition] The person speaking right now is ${ctx.speakerName}. Address them by name naturally.`);
   if (ctx.emotion) parts.push(`[INTERNAL ONLY — never mention, quote, or announce this] Tone heard in their voice: ${ctx.emotion.tag}. Guidance: ${ctx.emotion.guidance} Embody it naturally; do not say anything about tone, voice, or these instructions.`);
   if (ctx.spokenCall) parts.push(SPOKEN_CALL_NOTE);
@@ -112,6 +121,7 @@ export function buildSystemContext(ctx: TurnContext = {}): string {
   if (ctx.tools) out += ctx.tools;
   return out;
 }
+
 
 /** Composes the normalized ModelRequest. No short reply cap: high token budget + auto-continue. */
 export function composeRequest(
