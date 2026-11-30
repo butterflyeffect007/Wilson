@@ -30,6 +30,7 @@ import GematriaObservatory from "./components/GematriaObservatory";
 import WilsonTerminal from "./terminal/WilsonTerminal";
 import { canOpenTerminal, openTerminalHash, terminalHashOpen } from "./terminal/access";
 import { isSelfFixIntent, isOpenTerminalOnly, stashSelfFixRequest, SELF_FIX_HANDOFF, TERMINAL_OPENED } from "./terminal/selfFixIntent";
+import { isShellIntent, stashShellGoal, SHELL_HANDOFF } from "./terminal/shellIntent";
 import JobsRoom from "./jobs/JobsRoom";
 import { canOpenJobs, openJobsHash, jobsHashOpen } from "./jobs/access";
 import Backdrop from "./components/Backdrop";
@@ -567,6 +568,14 @@ export default function App() {
         if (!openOnly) stashSelfFixRequest(content);
         openTerminalHash();
         pushAssistant(openOnly ? TERMINAL_OPENED : SELF_FIX_HANDOFF);
+        return;
+      }
+      // Architect asking for real commands or code (run, install, clone, check, compute, build a tool):
+      // hand it to the Terminal, where Wilson runs it on his own Linux computer step by step.
+      if ((isAdmin || cachedIsAdmin()) && isShellIntent(content)) {
+        stashShellGoal(content);
+        openTerminalHash();
+        pushAssistant(SHELL_HANDOFF);
         return;
       }
 
