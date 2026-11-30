@@ -1141,29 +1141,19 @@ export default function App() {
       )}
       {globalWarn && <div role="status" className="wl-warn fixed top-3 left-1/2 -translate-x-1/2 z-[60] rounded-full px-4 py-2 text-[13px] shadow-lg">{globalWarn}</div>}
 
-      {/* Decentralized Node Worker & Wallet Ledger Dashboard */}
+      {/* Node Worker management card */}
       <div className="my-3 p-4 glass-strong rounded-3xl border border-violet-400/30 shadow-xl neon-glass-worker">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[14px] font-semibold text-violet-950 flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            Decentralized Node Worker & Wallet Ledger
+            Node Worker Pool
           </span>
-          <span className="text-[12px] px-2 py-0.5 rounded-full bg-violet-200/60 text-violet-800 font-mono">Live Sync</span>
+          <span className="text-[12px] px-2 py-0.5 rounded-full bg-violet-200/60 text-violet-800 font-mono">Active</span>
         </div>
-        <p className="text-[13px] text-violet-900/80 mb-3">Monitor background peer threads, local memory caps, and verified decentralized wallet ledger balances.</p>
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="p-2.5 rounded-2xl bg-white/40 border border-violet-200/50">
-            <div className="text-[11px] font-medium text-violet-700/70 uppercase tracking-wider">Active Peers</div>
-            <div className="text-[16px] font-bold text-violet-950 font-mono">14 Nodes</div>
-          </div>
-          <div className="p-2.5 rounded-2xl bg-white/40 border border-violet-200/50">
-            <div className="text-[11px] font-medium text-violet-700/70 uppercase tracking-wider">Ledger Balance</div>
-            <div className="text-[16px] font-bold text-violet-950 font-mono">248.50 WLS</div>
-          </div>
-        </div>
+        <p className="text-[13px] text-violet-900/80 mb-3">Manage background node threads, memory caps, and task queue distribution locally.</p>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setPushMsg("Decentralized node pool & wallet ledger synchronized")} className="flex-1 py-2 px-3 rounded-xl bg-violet-600 text-white text-[13px] font-medium shadow-md hover:bg-violet-500 transition">Sync Nodes</button>
-          <button type="button" onClick={() => setPushMsg("Ledger cache cleared")} className="py-2 px-3 rounded-xl bg-violet-100/80 text-violet-800 text-[13px] font-medium hover:bg-violet-200 transition">Clear Ledger</button>
+          <button type="button" onClick={() => setPushMsg("Node worker pool synchronized")} className="flex-1 py-2 px-3 rounded-xl bg-violet-600 text-white text-[13px] font-medium shadow-md hover:bg-violet-500 transition">Sync Nodes</button>
+          <button type="button" onClick={() => setPushMsg("Worker cache cleared")} className="py-2 px-3 rounded-xl bg-violet-100/80 text-violet-800 text-[13px] font-medium hover:bg-violet-200 transition">Clear Cache</button>
         </div>
       </div>
 
