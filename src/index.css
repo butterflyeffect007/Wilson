@@ -370,6 +370,13 @@ html.dark [class*="hover:bg-violet-50"]:hover, html.dark [class*="hover:bg-white
   inset: -2px;
   border-radius: inherit;
   pointer-events: none;
+  background: linear-gradient(120deg, rgba(56,178,218,.4), rgba(209,59,178,.4), rgba(243,159,95,.4));
+  filter: blur(8px);
+  animation: iridescent-matrix-glow 3s ease-in-out infinite alternate;
+}
+@keyframes iridescent-matrix-glow {
+  0% { opacity: 0.3; filter: blur(6px) hue-rotate(0deg); }
+  100% { opacity: 0.7; filter: blur(10px) hue-rotate(60deg); }
   background: linear-gradient(120deg, transparent 20%, rgba(209,59,178,.35) 40%, rgba(56,178,218,.35) 60%, transparent 80%);
   background-size: 200% 200%;
   animation: iridescent-shimmer-flow 3s linear infinite;
