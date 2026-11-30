@@ -9,8 +9,8 @@ import { loadChat, saveChat, clearChatStore, historyForModel, type ChatMsg } fro
 import { typeCode } from "./pythonFence";
 import { closeTerminalHash, isE2EArchitect, isE2ESelfFix } from "./access";
 import { cachedIsAdmin, verifyAdmin } from "../lib/admin";
-import { isSelfFixIntent, takeSelfFixRequest, SELF_FIX_ROUTED } from "./selfFixIntent";
-import { ProposalCard, ReviewScreen, LiveScreen, selfFixBadge } from "./SelfFixViews";
+import { isSelfFixIntent, takeSelfFixRequest } from "./selfFixIntent";
+import { ProposalCard, ReviewScreen, LiveScreen } from "./SelfFixViews";
 import {
   FIXTURE, canUseSelfFix, loadSelfFix, saveSelfFix,
   submitForReview, approveSelfFix, declineSelfFix, undoSelfFix, fetchPushes, fetchPushStatus,
@@ -20,15 +20,9 @@ import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
 import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
 
-type TermMode = "fix" | "python";
 import "./WilsonTerminal.css";
 
 type Tab = "terminal" | "files";
-
-const MODE_KEY = "wilson_term_mode";
-function loadMode(): TermMode {
-  try { return localStorage.getItem(MODE_KEY) === "python" ? "python" : "fix"; } catch { return "fix"; }
-}
 
 /** Which screen to restore when the Terminal reopens, from the saved push status. */
 function viewForSaved(p: SelfFixProposal | null): SelfFixView | null {
@@ -104,7 +98,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [fixView, setFixView] = useState<SelfFixView | null>(() => e2eFix ?? (canUseSelfFix() ? viewForSaved(loadSelfFix()) : null));
   const [fixBusy, setFixBusy] = useState(false);
   const [fixErr, setFixErr] = useState("");
-  const [mode, setModeState] = useState<TermMode>(() => (e2eFix || !cachedIsAdmin() ? "python" : loadMode()));
   const [liveStatus, setLiveStatus] = useState<PushLiveStatus | null>(null);
   const [history, setHistory] = useState<SelfFixProposal[]>([]);
   const [building, setBuilding] = useState<string[] | null>(null);
@@ -113,11 +106,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const realFix = canUseSelfFix() && cachedIsAdmin() && !e2eFix;
   const [serverOk, setServerOk] = useState<boolean>(allowed);
   const [moreOpen, setMoreOpen] = useState(false);
-  const setMode = (m: TermMode) => {
-    setModeState(m);
-    setMoreOpen(false);
-    try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ }
-  };
   const clientRef = useRef<PyodideClient | null>(null);
   const loopAbort = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -159,7 +147,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     const pending = takeSelfFixRequest();
     if (!pending) return;
     startedPending.current = true;
-    setMode("fix");
     void runSelfFix(pending, { routedFrom: "chat" });
   }, [realFix]);
 
@@ -350,7 +337,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     setFixErr("");
     setBuilding(["Starting…"]);
     pushChat("user", text);
-    if (opts?.routedFrom === "python") pushChat("wilson", SELF_FIX_ROUTED);
     if (opts?.routedFrom === "chat") {
       pushChat("wilson", "That's a change to my app, so I'm doing it as a real self-fix from the main chat. You'll get a preview — nothing goes live until you Approve.");
     }
@@ -391,11 +377,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     const text = draftMsg.trim();
     if (!text || looping) return;
     setDraftMsg("");
-    const wasPython = mode === "python";
-    const wantsFix = !e2eFix && (mode === "fix" || (canUseSelfFix() && isSelfFixIntent(text, { mode })));
+    const wantsFix = !e2eFix && canUseSelfFix() && isSelfFixIntent(text);
     if (wantsFix) {
-      if (wasPython) setMode("fix");
-      await runSelfFix(text, { routedFrom: wasPython ? "python" : "fix" });
+      await runSelfFix(text);
       return;
     }
     const abort = new AbortController();
@@ -483,7 +467,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
       } else {
         const next = await undoSelfFix(which);
         // Follow the undo's publish in the Live pushes panel.
-        setProposal(next); saveSelfFix(next); setLiveStatus(null); setFixView(null); setMode("fix");
+        setProposal(next); saveSelfFix(next); setLiveStatus(null); setFixView(null);
         void refreshHistory();
       }
     } catch (err) {
@@ -506,14 +490,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const highlighted = useMemo(() => highlightPython(code.endsWith("\n") ? code : code + "\n"), [code]);
   const gutter = useMemo(() => Array.from({ length: linesOf(code) }, (_, i) => i + 1), [code]);
   const pyAttr = py === "ready" ? "ready" : py === "error" ? "error" : py === "loading" ? "loading" : "idle";
-  const publishingNow = fixView === "live" && !!livePublish && !livePublish.done;
-  const chrome = publishingNow
-    ? { badge: <>Publishing<br />to live site</>, pill: livePublish?.failed ? "publish failed" : "publishing…" }
-    : selfFixBadge(fixView);
-  const pill = chrome?.pill
-    || (py === "loading" ? progress || "loading Python…"
+  const pill = py === "loading" ? progress || "loading Python…"
     : py === "error" ? (progress || "Python failed")
-    : runMeta || (py === "ready" ? "ready" : "starting…"));
+    : runMeta || (py === "ready" ? "ready" : "starting…");
 
   const syncScroll = () => {
     if (!taRef.current || !hlRef.current) return;
@@ -522,30 +501,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
 
   const admitted = allowed && serverOk;
-  const showModes = canUseSelfFix() && fixView !== "review" && fixView !== "live";
-  const modeToggle = showModes ? (
-    <div className="modes" role="tablist" aria-label="Terminal mode">
-      <button
-        type="button"
-        role="tab"
-        data-testid="mode-fix"
-        aria-selected={mode === "fix"}
-        className={mode === "fix" ? "on" : ""}
-        disabled={looping}
-        onClick={() => setMode("fix")}
-      >Fix{(proposal?.status === "review" || proposal?.status === "draft" || building) && mode !== "fix" ? <span className="wait-dot" aria-label="A change is waiting" /> : null}</button>
-      <button
-        type="button"
-        role="tab"
-        data-testid="mode-python"
-        aria-selected={mode === "python"}
-        className={mode === "python" ? "on" : ""}
-        disabled={looping}
-        onClick={() => { setMode("python"); setTab("terminal"); setMoreOpen(false); }}
-      >Python</button>
-    </div>
-  ) : null;
-
   if (!admitted) {
     return (
       <div className="wterm" role="dialog" aria-modal="true" aria-label="Wilson's Terminal">
@@ -576,58 +531,55 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           <div className="titles">
             <h1>Terminal</h1>
           </div>
-          {modeToggle}
         </div>
 
         <div className="scroll" id="wterm-scroll" ref={scrollRef}>
           {fixView === "review" && proposal && (
             <section className="stack">
               <div className="win bare">
-                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => {}} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
+                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} onLater={realFix ? () => { setFixErr(""); setFixView(null); } : undefined} onPreview={() => {}} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
               </div>
             </section>
           )}
           {fixView === "live" && proposal && (
             <section className="stack">
               <div className="win bare">
-                <LiveScreen proposal={proposal} busy={fixBusy} error={fixErr} publish={livePublish} onBack={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onUndo={() => void onUndoFix()} />
+                <LiveScreen proposal={proposal} busy={fixBusy} error={fixErr} publish={livePublish} onBack={realFix ? () => { setFixErr(""); setFixView(null); } : undefined} onUndo={() => void onUndoFix()} />
               </div>
             </section>
           )}
           {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
-          {fixView !== "review" && fixView !== "live" && canUseSelfFix() && mode === "fix" && (
-            <>
-              <ChangeCard
-                proposal={proposal}
-                status={liveStatus && proposal && liveStatus.id === proposal.id ? liveStatus : null}
-                building={building}
-                busy={fixBusy}
-                error={fixErr}
-                onApprove={() => void onApproveFix()}
-                onDecline={() => void (proposal?.status === "draft" ? Promise.resolve(onDiscardDraft()) : onDeclineFix())}
-                onUndo={() => void onUndoFix()}
-                onPreview={(url) => setPreviewUrl(url)}
-                onRetrySend={() => void onSendForReview()}
-                onDone={onPushDone}
-                onStop={onStopBuild}
-              />
-              <EarlierChanges items={history.filter((h) => h.id !== proposal?.id).slice(0, 10)} busy={fixBusy} onUndo={(p) => void onUndoFix(p)} />
-            </>
+          {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (!!proposal || !!building) && (
+            <ChangeCard
+              proposal={proposal}
+              status={liveStatus && proposal && liveStatus.id === proposal.id ? liveStatus : null}
+              building={building}
+              busy={fixBusy}
+              error={fixErr}
+              onApprove={() => void onApproveFix()}
+              onDecline={() => void (proposal?.status === "draft" ? Promise.resolve(onDiscardDraft()) : onDeclineFix())}
+              onUndo={() => void onUndoFix()}
+              onPreview={(url) => setPreviewUrl(url)}
+              onRetrySend={() => void onSendForReview()}
+              onDone={onPushDone}
+              onStop={onStopBuild}
+            />
           )}
-          {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && (
+          {fixView !== "review" && fixView !== "live" && (
             <section className="stack" id="editor-card">
               <div className="win workspace">
                 <div className="workspace-bar">
                   <span className="fn">{tab === "files" ? "Snippets" : filename}</span>
                   <span className="sp" />
                   {tab !== "files" && looping && <span className="pill">Wilson is writing</span>}
-                  <button
-                    type="button"
-                    className="bar-btn"
-                    data-testid="snippets-btn"
-                    aria-pressed={tab === "files"}
-                    onClick={() => { setTab(tab === "files" ? "terminal" : "files"); setMoreOpen(false); }}
-                  >{tab === "files" ? "Editor" : "Snippets"}</button>
+                  {tab === "files" && (
+                    <button
+                      type="button"
+                      className="bar-btn"
+                      data-testid="editor-btn"
+                      onClick={() => setTab("terminal")}
+                    >Editor</button>
+                  )}
                 </div>
 
                 {tab === "terminal" && (
@@ -665,6 +617,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                         <button type="button" className="btn ghost" onClick={() => void onCopy()}>{copyMsg || "Copy"}</button>
                         <button type="button" className="btn ghost" onClick={onClear}>Clear</button>
                         <button type="button" className="btn ghost" onClick={onSave}>{saveMsg || "Save snippet"}</button>
+                        <button type="button" className="btn ghost" data-testid="snippets-btn" onClick={() => { setTab("files"); setMoreOpen(false); }}>Snippets</button>
                       </div>
                     )}
                     <div className="output-head">
@@ -698,6 +651,10 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
             </section>
           )}
 
+          {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (
+            <EarlierChanges items={history.filter((h) => h.id !== proposal?.id).slice(0, 10)} busy={fixBusy} onUndo={(p) => void onUndoFix(p)} />
+          )}
+
           {fixView !== "live" && fixView !== "review" && <div className="footnote">Wilson + The Only One · Imagination becomes intelligence™</div>}
         </div>
 
@@ -721,7 +678,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 </div>
               </div>
             ))}
-            {showFix && e2eFix === "propose" && fixView === "propose" && proposal && mode === "python" && (
+            {showFix && e2eFix === "propose" && fixView === "propose" && proposal && (
               <ProposalCard proposal={proposal} busy={fixBusy} error={fixErr} onReview={() => void onSendForReview()} />
             )}
           </div>
@@ -736,7 +693,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 e.preventDefault();
                 pasteInto(draftMsg, e.currentTarget, text, setDraftMsg);
               }}
-              placeholder={looping ? "Wilson is working…" : mode === "fix" && canUseSelfFix() ? "Tell Wilson what to change about himself" : "Ask Wilson to write Python"}
+              placeholder={looping ? "Wilson is working…" : canUseSelfFix() ? "Write Python or change Wilson" : "Ask Wilson to write Python"}
               aria-label="Message Wilson"
               disabled={looping}
             />

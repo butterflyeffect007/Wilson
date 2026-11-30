@@ -49,19 +49,6 @@
 .wterm .titles h1{font-size:17px;font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:0;
   background:linear-gradient(90deg,#8FD3EE 0%,#CDB4FF 35%,#F2A6E2 65%,#FCBC7E 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
-.wterm .modes{display:flex;flex:none;padding:3px;border-radius:14px;gap:0;
-  background:linear-gradient(180deg,rgba(18,8,32,.55),rgba(10,4,20,.45));
-  border:1px solid var(--border);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px -12px rgba(0,0,0,.6);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.wterm .modes button{appearance:none;min-height:32px;min-width:68px;padding:0 12px;border:0;border-radius:11px;cursor:pointer;
-  font:500 13px/1 Lexend,sans-serif;color:var(--soft);background:none}
-.wterm .modes button.on{color:var(--text);border:1px solid rgba(160,110,230,.35);
-  background:linear-gradient(135deg,#6E21B0 0%,#B4309F 55%,#EB7B59 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.22) inset, 0 0 14px rgba(209,59,178,.4)}
-.wterm .modes button:disabled{opacity:.55;cursor:default}
-.wterm .modes .wait-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;vertical-align:2px;
-  background:var(--ember);box-shadow:0 0 8px rgba(252,188,126,.8)}
 
 .wterm .tabs{margin:2px 14px 6px;display:flex;padding:3px;border-radius:14px;flex:none;
   background:linear-gradient(180deg,rgba(18,8,32,.55),rgba(10,4,20,.45));
@@ -151,8 +138,8 @@
 .wterm .output-head .pill{text-transform:none;letter-spacing:.01em}
 .wterm .win.workspace .term{margin-top:6px}
 .wterm .win.bare .review-card,.wterm .win.bare .live-hero{position:relative;z-index:1}
-.wterm .more-row{display:flex;gap:6px;margin:-2px 8px 8px;position:relative;z-index:2}
-.wterm .more-row .btn{flex:1}
+.wterm .more-row{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 8px 8px;position:relative;z-index:2}
+.wterm .more-row .btn{flex:1 1 calc(50% - 6px);min-width:0}
 .wterm .btn{appearance:none;border:0;cursor:pointer;font-family:Lexend,sans-serif;font-weight:500;position:relative}
 .wterm .btn.run{flex:1.3;min-height:40px;border-radius:14px;color:#fff;font-size:14px;
   background:linear-gradient(135deg,#6E21B0 0%,#B4309F 50%,#EB7B59 100%);

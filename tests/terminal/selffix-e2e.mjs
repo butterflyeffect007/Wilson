@@ -74,14 +74,11 @@ try {
   page.on("pageerror", (e) => { result.error += "pageerror: " + e + "\n"; });
   await page.route(`${BASE}/__fake_preview/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<html><body style='background:#120624;color:#fff;font:20px sans-serif;padding:40px'>Wilson + The Only One ✦ (preview build)</body></html>" }));
   await page.goto(`${BASE}/#terminal`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('[data-testid="sf-card"][data-state="empty"]', { timeout: 20000 });
-  step("Terminal opens in Fix mode with the empty change card");
+  await page.waitForSelector('[data-testid="run-btn"]', { timeout: 20000 });
+  step("Terminal opens as one workspace with the editor ready");
   await shot("simple-1-empty.png");
 
-  // Wrong-mode case: ask for an app change while in the Python room.
-  await page.click('[data-testid="mode-python"]');
-  await page.waitForSelector('[data-testid="run-btn"]', { timeout: 5000 });
-  step("Wrong-mode: switched to Python first");
+  // Same composer: an app-change ask should run a real self-fix, not Python.
   await page.fill('.wterm input[aria-label="Message Wilson"]', "Add a sparkle to the footer text");
   await page.click('.wterm button[aria-label="Send"]');
   await page.waitForSelector('[data-testid="sf-card"][data-state="review"]', { timeout: 20000 });
@@ -92,8 +89,8 @@ try {
   const title = await page.locator('[data-testid="sf-card"] h2').innerText();
   if (title !== "Add a sparkle to the footer text") throw new Error("title should use her words, got: " + title);
   const chat = await page.locator("#wterm-msgs").innerText();
-  if (!/real self-fix, not as Python/i.test(chat)) throw new Error("chat did not honestly say this was a self-fix, not Python: " + chat);
-  step("Asking from Python mode still runs the real self-fix, with her words on the card");
+  if (!/preview/i.test(chat) || !/approve/i.test(chat)) throw new Error("chat did not say this is a real preview she has to approve: " + chat);
+  step("Asking him to change himself runs the real self-fix, with her words on the card");
   await page.waitForSelector('[data-testid="sf-preview"][data-preview="building"]', { timeout: 15000 });
   const bodyText = await page.locator('[data-testid="sf-card"]').innerText();
   if (/\b(PR|pull request|diff|merge|deploy|build check)\b/i.test(bodyText)) throw new Error("jargon on card: " + bodyText);
@@ -130,15 +127,14 @@ try {
   step("Flips to It's live! once published");
   await shot("simple-6-live.png");
   await page.click('[data-testid="sf-done"]');
-  await page.waitForSelector('[data-testid="sf-card"][data-state="empty"]', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="sf-card"]', { state: "detached", timeout: 5000 });
   await page.click("text=Earlier changes");
   await page.waitForSelector(".sf-hrow", { timeout: 5000 });
   step("Done clears the card; Earlier changes lists history");
   await shot("simple-7-history.png");
 
-  await page.click('[data-testid="mode-python"]');
   await page.waitForSelector('[data-testid="run-btn"]', { timeout: 5000 });
-  step("Run Python on this phone link opens the editor + Run");
+  step("The editor is still in the same workspace after the change is done");
   await shot("simple-8-python.png");
   await browser.close();
   result.ok = !result.error;
