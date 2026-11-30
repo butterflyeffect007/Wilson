@@ -1,12 +1,12 @@
 export type OutreachStatus = "pending" | "approved" | "sent" | "replied" | "declined";
 export type OutreachKind = "post_x" | "post_substack" | "tester" | "press" | "program" | "investor" | "followup";
 export type OutreachTarget = {
-  name: string; org?: string; url: string; email?: string | null; substack?: string; profile?: string;
+  name: string; org?: string; url: string; email?: string | null; substack?: string; hn?: string; profile?: string;
   about?: string; why?: string; source?: string; live?: string; how?: string; key?: string;
 };
 export type OutreachItem = {
   id: string; runId: string; rank: number; createdAt: string; updatedAt: string; stage: string;
-  kind: OutreachKind; channel: "x" | "substack" | "email" | "substack_dm" | "web";
+  kind: OutreachKind; channel: "x" | "substack" | "email" | "substack_dm" | "hn_reply" | "web";
   status: OutreachStatus; why: string; subject?: string; text: string; target: OutreachTarget | null;
   angle?: string; needsForm?: boolean; flagged?: string | null; edited?: boolean; declineReason?: string; followupOf?: string;
   history: { at: string; status: string; reason?: string }[];

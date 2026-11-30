@@ -125,7 +125,7 @@ export default function OutreachRoom({ allowed, onClose }: { allowed: boolean; o
               <p className="why">{it.why}</p>
               {it.target && (
                 <>
-                  <p className="meta">To: {it.target.email || (it.target.substack ? `@${it.target.substack} on Substack` : "their application page")}{it.target.live === "bot-wall" ? " · page blocks robots, open it to check" : ""}</p>
+                  <p className="meta">To: {it.target.email || (it.target.substack ? `@${it.target.substack} on Substack` : it.target.hn ? `${it.target.hn} on Hacker News (reply to their comment)` : "their application page")}{it.target.live === "bot-wall" ? " · page blocks robots, open it to check" : ""}</p>
                   <a className="src" href={it.target.url} target="_blank" rel="noopener">Source →</a>
                   {it.target.source && <p className="meta">Found via {it.target.source}</p>}
                 </>
