@@ -29,7 +29,7 @@ import type { CallSend } from "./hooks/useTalkCall";
 import GematriaObservatory from "./components/GematriaObservatory";
 import WilsonTerminal from "./terminal/WilsonTerminal";
 import { canOpenTerminal, openTerminalHash, terminalHashOpen } from "./terminal/access";
-import { isSelfFixIntent, stashSelfFixRequest, SELF_FIX_HANDOFF } from "./terminal/selfFixIntent";
+import { isSelfFixIntent, isOpenTerminalOnly, stashSelfFixRequest, SELF_FIX_HANDOFF, TERMINAL_OPENED } from "./terminal/selfFixIntent";
 import JobsRoom from "./jobs/JobsRoom";
 import { canOpenJobs, openJobsHash, jobsHashOpen } from "./jobs/access";
 import Backdrop from "./components/Backdrop";
@@ -563,9 +563,10 @@ export default function App() {
       // Architect asking to change Wilson's app/look/code: never fake it in this chat.
       // Open the Terminal and start the real self-fix preview instead.
       if ((isAdmin || cachedIsAdmin()) && isSelfFixIntent(content, { mode: "chat" })) {
-        stashSelfFixRequest(content);
+        const openOnly = isOpenTerminalOnly(content);
+        if (!openOnly) stashSelfFixRequest(content);
         openTerminalHash();
-        pushAssistant(SELF_FIX_HANDOFF);
+        pushAssistant(openOnly ? TERMINAL_OPENED : SELF_FIX_HANDOFF);
         return;
       }
 
@@ -1669,7 +1670,8 @@ export default function App() {
                     {msg.role === "assistant" && msg.degraded && streamingId !== msg.id && (
                       <p className="msg-degraded">Backup brain for this reply — I may be a little less sharp than usual.</p>
                     )}
-                    <div className={`flex items-center gap-3 mt-1.5 text-[10px] text-violet-400/60 transition-opacity duration-200 ${selectedMsgId === msg.id ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}>
+                    {/* Always visible: iPhones have no hover, and a hidden row still caught taps (PR #47 hid it). */}
+                    <div className="flex items-center gap-3 mt-1.5 text-[10px] text-violet-400/60">
                       <span>
                         {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>

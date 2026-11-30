@@ -6,41 +6,63 @@ const PENDING_KEY = "wilson_selffix_pending";
 
 const PYTHON_WORK = /\b(python|matplotlib|numpy|pyplot|pyodide|micropip|pandas|jupyter|fibonacci|hello world|plot a|graph a|script that|write a (script|program|function)|run this code)\b/i;
 
-// Things that are part of Wilson's own app. A request must point at one of these
-// (or at his code / himself) to count as a self-fix.
-// Parts that only exist in Wilson's app count on their own…
-const APP_PART = /\b(yourself|app|application|ui|interface|css|orb|glow|shimmer|sparkle|iridescent|sidebar|dashboard|settings|welcome|header|footer|mic|microphone|keyboard|terminal|observatory|chat (title|bubble|input|box))\b/i;
+// Parts of Wilson's own app. A build/change request must point at one of these.
+// These count on their own…
+const APP_PART = /\b(yourself|app|application|ui|interface|css|orb|glow|shimmer|sparkle|iridescent|sidebar|dashboard|settings|welcome|header|footer|mic|microphone|keyboard|terminal|observatory|features?|dark mode|light mode|chat (title|titles|bubble|bubbles|input|box|search|list|history)|chats)\b/i;
 // …generic words only when they point at his ("the font", "your colors", "wilson's look").
-const APP_GENERIC = /\b(the|your|this|wilson'?s)\s+(\w+\s+){0,2}(look|design|theme|style|layout|screen|page|button|title|font|colou?rs?|animation|code|bug|feature|preview|patch|fix|voice)\b/i;
-const APP_TARGET = { test: (x: string) => APP_PART.test(x) || APP_GENERIC.test(x) };
+const APP_GENERIC = /\b(the|your|this|wilson'?s)\s+(\w+\s+){0,2}(look|design|theme|style|layout|screen|page|button|title|font|colou?rs?|animation|code|bug|preview|patch|fix|voice|chat|scroll(ing)?|message|messages|reply|replies|menu|icon|logo|background)\b/i;
+const pointsAtApp = (x: string) => APP_PART.test(x) || APP_GENERIC.test(x);
 
-// Direct build/change instructions. Must be the first word of the request (after polite lead-ins).
-const DIRECTIVE = /^(add|change|fix|update|edit|tweak|adjust|make|put|give|improve|redesign|restyle|rewrite|modify|remove|replace|do|build|code|deploy|ship|implement|refactor|debug|move|resize|hide|rename|recode)\b/i;
+// Build / change verbs.
+const VERB = "add|change|fix|update|edit|tweak|adjust|make|put|give|improve|redesign|restyle|rewrite|modify|remove|replace|do|build|code|deploy|implement|refactor|debug|move|resize|hide|rename|recode|create|set up|turn off|turn on";
+// Coding verbs that mean app work even without naming a part ("implement chat search").
+const CODE_ONLY_VERB = /\b(implement|refactor|deploy|recode)\b/i;
+// A verb at the start of a clause, or right after a request lead-in.
+const REQUEST = new RegExp(
+  String.raw`(^|[,.;!?]\s*|\b(and|then|so|now|just|please|can you|could you|will you|would you|can we|could we|i want you to|i need you to|i'?d like you to|i want to|i wanna|i'?d like to|we need to|go ahead and|let'?s|let us|help me)\s+)(please\s+)?(${VERB})\b`,
+  "i",
+);
 
-// Polite lead-ins that still make it an instruction: "hey Wilson, can you please …".
-const LEAD_IN = /^((hey|hi|ok(ay)?|yo|so|and|also|now)[,!.\s]+)*(wilson[,!.:\s]+)?((can|could|would|will) you\s+|i (want|need) you to\s+|go ahead and\s+|let'?s\s+|please\s+)*/i;
+// Clearly aimed at the Terminal or at self-work, wherever it appears in the message.
+const TERMINAL_ASK = /(\b(open|launch|bring up|pull up|show( me)?|go (in)?to|go back to|get into|take me to|start|switch to|enter|jump into|use)\b[^.?!]{0,24}\bterminal\b|\bterminal mode\b|^\W*(the |wilson'?s )?terminal\W*(please)?\W*$)/i;
+const SELF_WORK = /\b(self[- ]?fix(es|ing)?|work on (yourself|your (own )?(code|app)|the app|wilson)|recode yourself|update yourself|upgrade yourself|change yourself|fix yourself|edit yourself|(edit|change|fix|update|rewrite|improve) your (own )?code|let'?s (code|build)\b|lets (code|build)\b)/i;
 
-// Opening the Terminal by name.
-const OPEN_TERMINAL = /\b(open|launch|bring up|pull up|show( me)?|go to|take me to|start)\b[^.?!]{0,24}\bterminal\b/i;
-
-const STRONG_SELF = /\b(change yourself|fix yourself|edit yourself|recode yourself|edit your (own )?code|change your (own )?code|fix your (own )?code)\b/i;
+// Fillers from typing or the mic ("um wilson can you …").
+const FILLER = /\b(um+|uh+|erm|hmm+|okay|ok|hey|hi|yo|wilson|actually|basically|just)\b[,.]?\s*/gi;
+// Plain questions and opinions stay in chat ("do you like the new orb?", "what would you change about yourself?").
+const QUESTION = /^(what|what'?s|whats|how|why|when|where|who|which|is|are|am|do you|does|did|have you|has|should|shall|tell me|describe|explain|any idea|thoughts on|i wonder)\b/i;
 
 /**
- * Only an explicit ask opens the Terminal: "open the terminal", or a direct instruction to
- * build / code / fix / change / deploy something in Wilson's own app. Questions, opinions,
- * jokes, and ordinary conversation ("what do you think about your orb?") stay in chat.
+ * Opens the Terminal for anything clearly aimed at it or at building / changing Wilson's app:
+ * "open the terminal", "terminal mode", "self-fix", "let's code", "work on yourself",
+ * "um wilson can you fix the mic button", "make it so the mic doesn't auto send".
+ * Questions, opinions, jokes, and ordinary conversation stay in chat.
  */
 export function isSelfFixIntent(text: string, opts?: { mode?: "fix" | "python" | "chat" }): boolean {
-  const t = String(text || "").trim();
-  if (!t) return false;
+  const raw = String(text || "").trim();
+  if (!raw) return false;
   if (opts?.mode === "fix") return true;
-  if (OPEN_TERMINAL.test(t)) return true;
-  if (STRONG_SELF.test(t)) return true;
+  const t = raw.replace(/[\u2018\u2019]/g, "'").replace(FILLER, " ").replace(/\s+/g, " ").replace(/^[\s,.!]+/, "").trim();
 
-  const ask = t.replace(LEAD_IN, "").trim();
-  if (!DIRECTIVE.test(ask)) return false;
+  if (TERMINAL_ASK.test(t)) return true;
+  if (QUESTION.test(t) && !/^(what|how) about (you )?(we )?(fix|add|change|build|code|make|updat)/i.test(t)) return false;
+  if (SELF_WORK.test(t)) return true;
   if (PYTHON_WORK.test(t) && !/\b(your app|your code|the (wilson )?app|chat title|the orb|your look|your ui)\b/i.test(t)) return false;
-  return APP_TARGET.test(ask.replace(DIRECTIVE, ""));
+
+  // "the mic button is broken, fix it" / "…can you fix that"
+  if (/\bfix (it|that|this|them)\b/i.test(t) && pointsAtApp(t)) return true;
+  const m = REQUEST.exec(t);
+  if (!m) return false;
+  if (CODE_ONLY_VERB.test(m[0])) return true;
+  return pointsAtApp(t);
+}
+
+/** True when she only wants the Terminal opened ("open the terminal", "terminal mode") with no change to make yet. */
+export function isOpenTerminalOnly(text: string): boolean {
+  const t = String(text || "").replace(/[\u2018\u2019]/g, "'").replace(FILLER, " ").replace(/\s+/g, " ").trim();
+  if (!TERMINAL_ASK.test(t)) return false;
+  const rest = t.replace(TERMINAL_ASK, " ").replace(/\b(and|then|so|please|now|for me|up|mode)\b/gi, " ").replace(/[\s,.!?]+/g, " ").trim();
+  return !rest || !isSelfFixIntent(rest, { mode: "chat" });
 }
 
 /** Title in her words, not a model invention. */
@@ -68,4 +90,5 @@ export function takeSelfFixRequest(): string | null {
 }
 
 export const SELF_FIX_HANDOFF = "That's a change to my own app, so I'm opening the Terminal to make a real preview. You'll see what I change, and nothing goes live until you Approve.";
+export const TERMINAL_OPENED = "Opening the Terminal. Tell me what you want to build or change and I'll make a preview — nothing goes live until you Approve.";
 export const SELF_FIX_ROUTED = "That's a change to my app, so I'm doing it as a real self-fix, not as Python on this phone. You'll get a preview — nothing goes live until you Approve.";
