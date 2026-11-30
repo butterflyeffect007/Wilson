@@ -1,12 +1,16 @@
 import { WILSON_PROXY_URL } from "../App";
 import { storedAdminKey } from "../lib/admin";
+import { getToken } from "../accounts/store";
+
+/** Architect key on this phone, or the signed-in Architect account session (the worker accepts either). */
+const auth = () => storedAdminKey() || getToken() || "";
 import type { OutreachState } from "./types";
 
 async function call(path: string, body?: unknown): Promise<OutreachState & { status?: number }> {
   try {
     const res = await fetch(`${WILSON_PROXY_URL}/admin/outreach${path}`, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${storedAdminKey()}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth()}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
