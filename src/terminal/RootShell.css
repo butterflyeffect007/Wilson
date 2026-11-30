@@ -1,4 +1,4 @@
-/* Wilson's root shell: sits on top of the Terminal, same glass look. Inherits .wterm colors and fonts. */
+/* Wilson's unified Terminal: step cards (commands on his Linux VM). Inherits .wterm colors and fonts. */
 .wterm .rootsh{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:
   radial-gradient(ellipse 70% 42% at 86% -6%, rgba(209,59,178,.36), transparent 58%),
   radial-gradient(ellipse 62% 38% at -8% 16%, rgba(110,33,176,.34), transparent 55%),
@@ -47,3 +47,22 @@
 .wterm .sf-rootlink{display:flex;justify-content:center;margin:-6px 0 12px}
 .wterm .sf-rootlink button{font:400 13.5px Lexend,sans-serif;color:var(--soft);padding:9px 16px;border-radius:12px;cursor:pointer;border:1px solid rgba(209,59,178,.35);background:rgba(10,4,20,.3)}
 .wterm .sf-rootlink button b{color:#F2A6E2;font-weight:500}
+.wterm .ag-steps{display:flex;flex-direction:column;gap:0;margin:0 0 10px}
+.wterm .ag-steps .win{margin:0 0 10px}
+.wterm .ag-why{margin:0 12px 2px;font-size:12.5px;color:#E7D2FF;position:relative;z-index:2}
+.wterm .ag-script{white-space:pre-wrap;overflow-wrap:anywhere}
+.wterm .ag-more{display:block;margin:2px 0 6px;font:400 11.5px Lexend,sans-serif;color:#F2A6E2;background:none;border:0;padding:4px 0;cursor:pointer}
+.wterm .ag-run{flex:1.4;min-height:40px;border-radius:13px;border:0;cursor:pointer;color:#fff;font:500 14px Lexend,sans-serif;
+  background:linear-gradient(135deg,#6E21B0 0%,#B4309F 50%,#EB7B59 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 0 18px rgba(209,59,178,.45),0 0 10px rgba(243,159,95,.32)}
+.wterm .ag-hint{display:flex;align-items:center;gap:10px;margin:0 2px 10px;padding:10px 12px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(60,24,80,.42),rgba(30,12,46,.34));border:1px solid rgba(160,110,230,.28);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.wterm .ag-hint p{margin:0;flex:1;font-size:12px;line-height:1.4;color:var(--soft)}
+.wterm .ag-auto{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 10px 0 6px;border-radius:99px;cursor:pointer;
+  font:500 11px Lexend,sans-serif;color:#E7D2FF;border:1px solid rgba(160,110,230,.4);background:rgba(10,4,20,.45)}
+.wterm .ag-knob{width:26px;height:16px;border-radius:99px;background:rgba(160,110,230,.25);position:relative;flex:none}
+.wterm .ag-knob::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#CDB4FF;transition:transform .2s}
+.wterm .ag-auto.on{color:#fff;border-color:rgba(242,166,226,.6);box-shadow:0 0 12px rgba(209,59,178,.35)}
+.wterm .ag-auto.on .ag-knob{background:linear-gradient(90deg,#B4309F,#EB7B59)}
+.wterm .ag-auto.on .ag-knob::after{transform:translateX(10px);background:#FCBC7E}

@@ -20,8 +20,10 @@ import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
 import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
 import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
-import RootShell from "./RootShell";
 import { rootShellHash } from "./rootShell";
+import AgentSteps, { AgentHint } from "./AgentSteps";
+import { useTerminalAgent } from "./useTerminalAgent";
+import { takeShellGoal } from "./shellIntent";
 
 type TermMode = "fix" | "python";
 import "./WilsonTerminal.css";
@@ -107,13 +109,12 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [fixView, setFixView] = useState<SelfFixView | null>(() => e2eFix ?? (canUseSelfFix() ? viewForSaved(loadSelfFix()) : null));
   const [fixBusy, setFixBusy] = useState(false);
   const [fixErr, setFixErr] = useState("");
-  const [mode, setModeState] = useState<TermMode>(() => (e2eFix || !cachedIsAdmin() ? "python" : loadMode()));
+  const [mode, setModeState] = useState<TermMode>(() => (e2eFix || !cachedIsAdmin() ? "python" : rootShellHash() ? "fix" : loadMode()));
   const [liveStatus, setLiveStatus] = useState<PushLiveStatus | null>(null);
   const [history, setHistory] = useState<SelfFixProposal[]>(() => loadFixHistory());
   const [building, setBuilding] = useState<string[] | null>(null);
   const buildAbort = useRef<AbortController | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [rootOpen, setRootOpen] = useState(() => rootShellHash() && canUseSelfFix());
   const realFix = canUseSelfFix() && cachedIsAdmin() && !e2eFix;
   const [serverOk, setServerOk] = useState<boolean>(allowed);
   const setMode = (m: TermMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
@@ -336,7 +337,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     });
   };
 
-  const runSelfFix = async (text: string, opts?: { routedFrom?: "fix" | "python" | "chat" }) => {
+  const runSelfFix = async (text: string, opts?: { routedFrom?: "fix" | "python" | "chat"; quiet?: boolean }) => {
     if (proposal && proposal.status === "review") {
       pushChat("user", text);
       pushChat("wilson", "I already have a change waiting for you. Approve it or Decline it on the card first, then I'll start the next one.");
@@ -352,7 +353,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     setLooping(true);
     setFixErr("");
     setBuilding(["Starting…"]);
-    pushChat("user", text);
+    if (!opts?.quiet) pushChat("user", text);
     if (opts?.routedFrom === "python") pushChat("wilson", SELF_FIX_ROUTED);
     if (opts?.routedFrom === "chat") {
       pushChat("wilson", "That's a change to my app, so I'm doing it as a real self-fix from the main chat. You'll get a preview — nothing goes live until you Approve.");
@@ -390,10 +391,45 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     }
   };
 
+  /** A change Wilson already built and tested in his sandbox: same safety check, preview and Approve as any self-fix. */
+  const handoffTested = async (next: SelfFixProposal) => {
+    if (proposal && proposal.status === "review") {
+      pushChat("wilson", "I already have a change waiting for you. Approve it or Decline it on the card first, then I'll send this one.");
+      return;
+    }
+    setProposal(next); saveSelfFix(next); setLiveStatus(null); setFixView(null);
+    try {
+      const sent = await submitForReview(next);
+      setProposal(sent); saveSelfFix(sent);
+      void refreshHistory();
+      pushChat("wilson", `Here's my tested change: ${(sent.summary || sent.title).replace(/[.!\s]+$/, "")}. The safety check and preview are getting ready. Then tap Preview it, or Approve & go live.`);
+    } catch (err) {
+      setFixErr(err instanceof Error ? err.message : "Couldn't send it.");
+      pushChat("wilson", "I made the change but couldn't send it for its safety check. Tap Try again on the card.");
+    }
+  };
+  const agent = useTerminalAgent({
+    pushChat: (role, msg) => pushChat(role, msg),
+    selfFix: (request) => runSelfFix(request, { quiet: true }),
+    handoff: handoffTested,
+  });
+  const unified = mode === "fix" && canUseSelfFix() && !e2eFix;
+
+  const startedShellGoal = useRef(false);
+  useEffect(() => {
+    if (!realFix || startedShellGoal.current) return;
+    const goal = takeShellGoal();
+    if (!goal) return;
+    startedShellGoal.current = true;
+    setMode("fix");
+    void agent.start(goal);
+  }, [realFix]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const sendChat = async () => {
     const text = draftMsg.trim();
-    if (!text || looping) return;
+    if (!text || looping || agent.busy) return;
     setDraftMsg("");
+    if (unified) { void agent.start(text); return; }
     const wasPython = mode === "python";
     const wantsFix = !e2eFix && (mode === "fix" || (canUseSelfFix() && isSelfFixIntent(text, { mode })));
     if (wantsFix) {
@@ -576,7 +612,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           <div className="mark">W</div>
           <div className="titles">
             <h1>Wilson's Terminal</h1>
-            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson fixes himself. You approve." : "shared screen · he writes & runs it"}</div>
+            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson runs it, codes it, or changes himself. You approve." : "shared screen · he writes & runs it"}</div>
           </div>
           {!(mode === "fix" && canUseSelfFix() && !e2eFix) && <div className="badge">{chrome?.badge || <>Python · runs<br />on this phone</>}</div>}
         </div>
@@ -617,10 +653,12 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           {fixView === "live" && <div className="footnote">Imagination becomes intelligence</div>}
           {fixView !== "review" && fixView !== "live" && canUseSelfFix() && (mode === "fix" || !!proposal || !!building) && (
             <>
+              {unified && <AgentHint autoRun={agent.autoRun} onAutoRun={agent.setAutoRun} />}
+              {unified && <AgentSteps cards={agent.cards} busy={agent.busy} onDecide={agent.decide} onClear={agent.clear} />}
               {!proposal && !building && fixList.length > 0 && (
                 <EarlierChanges items={fixList} busy={fixBusy || looping || !!building} onOpen={onOpenFix} />
               )}
-              <ChangeCard
+              {(proposal || building || !agent.cards.length) && <ChangeCard
                 proposal={proposal}
                 status={liveStatus && proposal && liveStatus.id === proposal.id ? liveStatus : null}
                 building={building}
@@ -633,15 +671,12 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 onRetrySend={() => void onSendForReview()}
                 onDone={onPushDone}
                 onStop={onStopBuild}
-              />
+              />}
               {(proposal || building) && fixList.length > 0 && (
                 <EarlierChanges items={fixList} currentId={proposal?.id} busy={fixBusy || looping || !!building} onOpen={onOpenFix} />
               )}
               <div className="sf-pylink">
                 <button type="button" data-testid="mode-python" disabled={looping} onClick={() => { setMode("python"); setTab("terminal"); }}>Run Python on this phone <b>›</b></button>
-              </div>
-              <div className="sf-rootlink">
-                <button type="button" data-testid="open-root-shell" onClick={() => setRootOpen(true)}>Root shell · full Linux <b>›</b></button>
               </div>
             </>
           )}
@@ -649,9 +684,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
             <button type="button" className="sf-back-fix" data-testid="mode-fix" disabled={looping} onClick={() => setMode("fix")}>
               ‹ Back to fixing Wilson{waitingCount ? " · a change is waiting" : ""}
             </button>
-          )}
-          {fixView !== "review" && fixView !== "live" && mode === "python" && canUseSelfFix() && !e2eFix && (
-            <div className="sf-rootlink"><button type="button" data-testid="open-root-shell-py" onClick={() => setRootOpen(true)}>Root shell · full Linux <b>›</b></button></div>
           )}
           {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "terminal" && (
             <>
@@ -780,16 +812,18 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 e.preventDefault();
                 pasteInto(draftMsg, e.currentTarget, text, setDraftMsg);
               }}
-              placeholder={looping ? "Wilson is working…" : mode === "fix" && canUseSelfFix() ? "Tell Wilson what to change about himself" : "Ask Wilson to write Python"}
+              placeholder={looping || agent.busy ? "Wilson is working…" : mode === "fix" && canUseSelfFix() ? "Ask Wilson to run, code, or change anything" : "Ask Wilson to write Python"}
               aria-label="Message Wilson"
-              disabled={looping}
+              disabled={looping || agent.busy}
+              autoCapitalize={unified ? "sentences" : undefined}
             />
-            <button type="submit" className="sendb" disabled={looping || !draftMsg.trim()} aria-label="Send">➤</button>
+            {agent.busy
+              ? <button type="button" className="sendb" data-testid="agent-stop" aria-label="Stop" onClick={agent.stop}>■</button>
+              : <button type="submit" className="sendb" disabled={looping || !draftMsg.trim()} aria-label="Send">➤</button>}
           </form>
         </aside>}
       </div>
       {previewUrl && <PreviewOverlay url={previewUrl} onBack={() => setPreviewUrl(null)} />}
-      {rootOpen && canUseSelfFix() && <RootShell onBack={() => setRootOpen(false)} />}
     </div>
   );
 }
