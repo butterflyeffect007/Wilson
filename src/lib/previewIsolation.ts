@@ -55,6 +55,25 @@ export function installPreviewStorage(id: string, store: Storage, proto: Storage
   Object.defineProperty(proto, "length", { configurable: true, get(this: Storage) { return mine(this) ? ownKeys(this).length : rawLen(this); } });
 }
 
+// Captured before the preview patch so the Outreach Queue can recognise Jenny by her LIVE sign-in (below).
+const rawGetItem: ((this: Storage, k: string) => string | null) | null = typeof Storage !== "undefined" ? Storage.prototype.getItem : null;
+
+/**
+ * Preview builds only: Jenny's existing live sign-in on this phone (account session, else Architect key),
+ * read in place from the live app's storage. Never copied into preview storage, never logged.
+ * Used for exactly one thing: the X-Wilson-Live-Auth header on Outreach Queue calls, which the preview
+ * worker checks read-only with the live worker ("is this the Architect?"). Live builds return "".
+ */
+export function liveSignInForPreview(): string {
+  if (!PREVIEW_ID || !rawGetItem || typeof window === "undefined") return "";
+  try {
+    const s = window.localStorage;
+    const tok = rawGetItem.call(s, "wilson_acct_token") || "";
+    if (tok.startsWith("wsess_")) return tok;
+    return rawGetItem.call(s, "wilson_is_admin") === "1" ? rawGetItem.call(s, "wilson_architect_key") || "" : "";
+  } catch { return ""; }
+}
+
 if (PREVIEW_ID && typeof window !== "undefined") {
   try { installPreviewStorage(PREVIEW_ID, window.localStorage); } catch { /* storage blocked: preview still runs */ }
   try {

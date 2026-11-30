@@ -1,5 +1,6 @@
 import { cachedIsAdmin } from "../lib/admin";
 import { isE2EArchitect } from "../terminal/access";
+import { liveSignInForPreview } from "../lib/previewIsolation";
 
 /** Localhost-only screenshot mode with example drafts: ?e2e_outreach=1 */
 export function isE2EOutreach(): boolean {
@@ -10,7 +11,8 @@ export function isE2EOutreach(): boolean {
   } catch { return false; }
 }
 export function canOpenOutreach(isAdmin: boolean): boolean {
-  return isAdmin || cachedIsAdmin() || isE2EArchitect() || isE2EOutreach();
+  // On a preview, her live sign-in lets the room try; the server still decides (read-only check with the live worker).
+  return isAdmin || cachedIsAdmin() || isE2EArchitect() || isE2EOutreach() || !!liveSignInForPreview();
 }
 export function outreachHashOpen(): boolean {
   try { return location.hash.replace(/^#\/?/, "").split(/[?&]/)[0] === "outreach" || isE2EOutreach(); } catch { return false; }
