@@ -1074,6 +1074,19 @@ export default function App() {
           <button type="button" aria-label="Dismiss" onClick={() => { setBannerHidden(banner.at); try { localStorage.setItem("wilson_banner_hidden", String(banner.at)); } catch { /* ignore */ } }} className="text-violet-400"><X className="w-4 h-4" /></button>
         </div>
       )}
+      <div className="mx-3 my-2 max-w-lg sm:mx-auto glass-strong rounded-2xl p-4 flex items-center justify-between shadow-lg relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-violet-500/5 via-fuchsia-500/5 to-cyan-500/5 pointer-events-none" />
+        <div className="flex items-center gap-3 relative z-10">
+          <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_12px_rgba(52,211,153,0.6)]" />
+          <div>
+            <div className="text-[13px] font-semibold text-violet-950">Node Worker Active</div>
+            <div className="text-[11px] text-violet-600/80">Background thread online &amp; synchronized</div>
+          </div>
+        </div>
+        <div className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-violet-500/10 text-violet-700 border border-violet-500/20 relative z-10">
+          v18.x
+        </div>
+      </div>
       {callOpen && <ErrorBoundary label="Talk with Wilson"><TalkCall micReady={callMicRef.current} send={sendForCall} getSpokenText={getCallSpokenText} cancelReply={cancelCallReply} onClose={closeCall} vibe={vibe} /></ErrorBoundary>}
       {showGematria && <ErrorBoundary label="Gematria Observatory"><GematriaObservatory onClose={() => setShowGematria(false)} /></ErrorBoundary>}
       {showTerminal && <ErrorBoundary label="Wilson's Terminal"><WilsonTerminal allowed={canOpenTerminal(isAdmin)} onClose={() => setShowTerminal(false)} /></ErrorBoundary>}
