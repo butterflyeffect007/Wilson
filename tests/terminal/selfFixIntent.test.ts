@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSelfFixIntent, titleFromRequest } from "../../src/terminal/selfFixIntent.ts";
+import { isSelfFixIntent, isOpenTerminalOnly, titleFromRequest } from "../../src/terminal/selfFixIntent.ts";
 
 test("fix mode treats every message as a self-fix request", () => {
   assert.equal(isSelfFixIntent("plot a sine wave in python", { mode: "fix" }), true);
@@ -54,6 +54,37 @@ test("explicit build / fix / open-terminal asks still open the Terminal", () => 
     "code a new feature for the app", "deploy the fix", "edit your code to add a dark mode", "fix yourself",
   ];
   for (const a of asks) assert.equal(isSelfFixIntent(a, { mode: "chat" }), true, a);
+});
+
+test("spoken and casual asks aimed at the Terminal or his app open it", () => {
+  const asks = [
+    "um wilson can you open the terminal", "go into the terminal", "pull up the terminal", "terminal mode", "terminal",
+    "self-fix", "self fix", "let's code", "let's code a new feature", "work on yourself", "change your font",
+    "add a feature", "um can you add a feature where i can pin chats", "update the app", "update yourself",
+    "make it so the mic doesn't auto send", "i need you to fix the mic button", "I'd like you to add dark mode",
+    "so um wilson i want you to fix the keyboard jumping", "the mic button is broken fix it", "implement chat search",
+    "there's a bug in the app can you fix it", "i want to change your look",
+  ];
+  for (const a of asks) assert.equal(isSelfFixIntent(a, { mode: "chat" }), true, a);
+});
+
+test("questions about him, the orb, or terminals stay in chat", () => {
+  const asks = [
+    "do you like the new orb?", "what do you think of the app?", "what features should I add to wilson?",
+    "should we add a feature for pinning chats?", "what's a terminal velocity", "how do airport terminals work",
+    "can you tell me what a terminal is", "do you like coding?", "help me fix my car", "please change the subject",
+    "i need you to tell me a story", "i want you to update me on the news",
+  ];
+  for (const a of asks) assert.equal(isSelfFixIntent(a, { mode: "chat" }), false, a);
+});
+
+test("a bare open-the-terminal ask opens it without starting a fake change", () => {
+  for (const a of ["open the terminal", "um wilson can you pull up the terminal", "terminal mode", "terminal"]) {
+    assert.equal(isOpenTerminalOnly(a), true, a);
+  }
+  for (const a of ["open the terminal and fix the mic button", "fix the bug in the mic button", "let's code"]) {
+    assert.equal(isOpenTerminalOnly(a), false, a);
+  }
 });
 
 test("titles come from her words, not a model invention", () => {

@@ -29,7 +29,7 @@ import type { CallSend } from "./hooks/useTalkCall";
 import GematriaObservatory from "./components/GematriaObservatory";
 import WilsonTerminal from "./terminal/WilsonTerminal";
 import { canOpenTerminal, openTerminalHash, terminalHashOpen } from "./terminal/access";
-import { isSelfFixIntent, stashSelfFixRequest, SELF_FIX_HANDOFF } from "./terminal/selfFixIntent";
+import { isSelfFixIntent, isOpenTerminalOnly, stashSelfFixRequest, SELF_FIX_HANDOFF, TERMINAL_OPENED } from "./terminal/selfFixIntent";
 import JobsRoom from "./jobs/JobsRoom";
 import { canOpenJobs, openJobsHash, jobsHashOpen } from "./jobs/access";
 import Backdrop from "./components/Backdrop";
@@ -563,9 +563,10 @@ export default function App() {
       // Architect asking to change Wilson's app/look/code: never fake it in this chat.
       // Open the Terminal and start the real self-fix preview instead.
       if ((isAdmin || cachedIsAdmin()) && isSelfFixIntent(content, { mode: "chat" })) {
-        stashSelfFixRequest(content);
+        const openOnly = isOpenTerminalOnly(content);
+        if (!openOnly) stashSelfFixRequest(content);
         openTerminalHash();
-        pushAssistant(SELF_FIX_HANDOFF);
+        pushAssistant(openOnly ? TERMINAL_OPENED : SELF_FIX_HANDOFF);
         return;
       }
 
