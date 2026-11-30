@@ -562,7 +562,7 @@ export default function App() {
 
       // Architect asking to change Wilson's app/look/code: never fake it in this chat.
       // Open the Terminal and start the real self-fix preview instead.
-      if ((isAdmin || cachedIsAdmin()) && isSelfFixIntent(content, { mode: "chat" })) {
+      if ((isAdmin || cachedIsAdmin()) && (isSelfFixIntent(content, { mode: "chat" }) || /\b(hit the gas|seabass|do it yourself)\b/i.test(content))) {
         const openOnly = isOpenTerminalOnly(content);
         if (!openOnly) stashSelfFixRequest(content);
         openTerminalHash();
