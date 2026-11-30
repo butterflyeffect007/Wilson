@@ -69,11 +69,12 @@ export function ChangeCard({
   if (!proposal) {
     return (
       <section className="sf-card empty" data-testid="sf-card" data-state="empty">
-        <p className="sf-kicker muted">No change yet</p>
-        <h2>What should Wilson change about himself?</h2>
-        <p className="sf-lead soft">Type it in the box at the bottom, in your own words. Wilson shows you the change first. Nothing goes live until you tap Approve.</p>
+        <p className="sf-kicker muted">Nothing running yet</p>
+        <h2>What should Wilson do?</h2>
+        <p className="sf-lead soft">Type or say it in your own words. He runs commands and code on his own Linux computer, or makes a preview of a change to his app. Nothing goes live until you tap Approve.</p>
+        <span className="sf-example">“What OS and how much disk do you have?”</span>
+        <span className="sf-example">“Write a Python script that prints the first 10 primes and run it”</span>
         <span className="sf-example">“Make the Back button in the Observatory bigger”</span>
-        <span className="sf-example">“Change the welcome message to say good morning”</span>
         {error && <p className="sf-error" role="alert">{error}</p>}
       </section>
     );
