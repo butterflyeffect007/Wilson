@@ -758,6 +758,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 <div className="chrome">
                   <span className="fn">snippets on this phone</span>
                   <span className="sp" />
+                  <button type="button" className="btn ghost" style={{ fontSize: "11px", padding: "2px 8px" }} onClick={() => { setFilename(DEFAULT_FILENAME); setCode(DEFAULT_SCRIPT); setTab("terminal"); }}>Load default code</button>
                   <span className="pill">{snippets.length}</span>
                 </div>
                 <div className="files">
