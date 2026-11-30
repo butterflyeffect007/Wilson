@@ -3,6 +3,9 @@
  * threads, relationship seed, vibe/dream (parity with wilsonaibro
  * profiles.emotional_vibe / core_dream), and settings.
  */
+import type { CardAction } from "../actions/types.ts";
+import { stripActionTags } from "../actions/parse.ts";
+
 export type WilsonVibe = "neutral" | "excited" | "calm" | "tired" | "dreaming";
 
 export interface StoredMessage {
@@ -12,6 +15,8 @@ export interface StoredMessage {
   timestamp: string; // ISO
   /** Set when the worker answered on a backup brain. */
   degraded?: boolean;
+  /** One-tap action cards proposed with this reply (src/actions). Links only; nothing ran. */
+  actions?: CardAction[];
 }
 
 export interface StoredThread {
@@ -226,7 +231,7 @@ export function parseAndStripTags(text: string): {
 } {
   const vibeMatch = text.match(VIBE_RE);
   const dreamMatch = text.match(DREAM_RE);
-  const clean = stripThoughtBlocks(text)
+  const clean = stripActionTags(stripThoughtBlocks(text))
     .replace(/\[VIBE:[^\]]*\]?/gi, "")
     .replace(/\[DREAM_UPDATE:[^\]]*\]?/gi, "")
     .replace(/[ \t]+\n/g, "\n")
@@ -247,7 +252,7 @@ export function isBlankAfterTags(text: string): boolean {
 
 /** Hide tags (including half-streamed ones) while a reply is streaming. */
 export function stripTagsForDisplay(text: string): string {
-  return stripThoughtBlocks(text)
+  return stripActionTags(stripThoughtBlocks(text))
     .replace(/\[(VIBE|DREAM_UPDATE):[^\]]*\]?/gi, "")
     .replace(/\[[A-Z_]{0,12}$/i, "")
     .trimEnd();

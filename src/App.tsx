@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Markdown } from "./components/Markdown";
+import ActionCards from "./actions/ActionCards";
+import { collectActions, actionsOnlyReply } from "./actions/parse";
 import { copyText } from "./lib/clipboard";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import InstallCard, { isInstalled } from "./components/InstallCard";
@@ -698,6 +700,14 @@ export default function App() {
         });
       };
 
+      // One-tap action cards (src/actions): links she taps; nothing runs on its own.
+      const attachCards = (replyRaw: string) => {
+        let actions: ReturnType<typeof collectActions> = [];
+        try { actions = collectActions(content, replyRaw); } catch (e) { console.warn("[actions]", e); }
+        if (!actions.length) return;
+        updateThread(threadId, (t) => ({ ...t, messages: t.messages.map((m) => (m.id === msgId ? { ...m, actions } : m)) }));
+      };
+
       let usedBackup = false;
       const speakIt = inCall || settings.voiceEnabled || wakeSpeakRef.current; wakeSpeakRef.current = false;
       const speech = speakIt ? startSpeechStream(EMOTION_TTS_SPEED[voiceCtxRef.current.emotion ?? "neutral"], callHooks ? { onStart: callHooks.onStart, beforeStart: callHooks.beforeStart } : {}) : null;
@@ -717,7 +727,9 @@ export default function App() {
           // A vibe-only or <thought>-only local reply is empty — escalate to the rented stream.
           // A mid-sentence local cut also escalates so the live stream can finish the thought.
           if (gen.reply) {
-            const { clean, vibe: newVibe, dream } = parseAndStripTags(gen.reply);
+            const parsedLocal = parseAndStripTags(gen.reply);
+            const clean = parsedLocal.clean || actionsOnlyReply(gen.reply); // a reply that is only action cards is not empty
+            const { vibe: newVibe, dream } = parsedLocal;
             if (clean && !shouldContinue(undefined, clean)) {
               usedLocal = true;
               raw = gen.reply;
@@ -725,6 +737,7 @@ export default function App() {
               setStreamingId(msgId);
               const finalText = clean;
               writeAssistant(finalText);
+              attachCards(gen.reply);
               if (inCall) callReplyRef.current = finalText;
               if (newVibe) {
                 setVibe(newVibe);
@@ -796,7 +809,9 @@ export default function App() {
             if (continueAddedNothing(incoming, trimContinuationOverlap(before, incoming))) break;
           }
 
-          const { clean, vibe: newVibe, dream } = parseAndStripTags(raw);
+          const parsedReply = parseAndStripTags(raw);
+          const clean = parsedReply.clean || actionsOnlyReply(raw); // a reply that is only action cards is not empty
+          const { vibe: newVibe, dream } = parsedReply;
           let finalText = clean;
           if (result.finishReason === "aborted") {
             finalText = clean ? `${clean}\n\n*...stopped.*` : "*Stopped.*";
@@ -817,6 +832,7 @@ export default function App() {
             finalText += "\n\n*...okay okay, the safety net just yanked me back. Try rephrasing, or ask me something adjacent and I'll get you what you need.*";
           }
           writeAssistant(finalText, { degraded: usedBackup });
+          if (result.finishReason !== "aborted" && clean) attachCards(raw);
 
           if (newVibe) {
             setVibe(newVibe);
@@ -1666,6 +1682,9 @@ export default function App() {
                         <span className="inline-block w-1.5 h-4 align-middle bg-violet-400/70 animate-pulse ml-0.5" />
                       )}
                     </div>
+                    {msg.role === "assistant" && !!msg.actions?.length && streamingId !== msg.id && (
+                      <ErrorBoundary label="action cards" compact><ActionCards actions={msg.actions} /></ErrorBoundary>
+                    )}
                     {msg.role === "assistant" && msg.degraded && streamingId !== msg.id && (
                       <p className="msg-degraded">Backup brain for this reply — I may be a little less sharp than usual.</p>
                     )}
