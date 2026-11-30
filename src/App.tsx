@@ -1670,7 +1670,8 @@ export default function App() {
                     {msg.role === "assistant" && msg.degraded && streamingId !== msg.id && (
                       <p className="msg-degraded">Backup brain for this reply — I may be a little less sharp than usual.</p>
                     )}
-                    <div className={`flex items-center gap-3 mt-1.5 text-[10px] text-violet-400/60 transition-opacity duration-200 ${selectedMsgId === msg.id ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}>
+                    {/* Always visible: iPhones have no hover, and a hidden row still caught taps (PR #47 hid it). */}
+                    <div className="flex items-center gap-3 mt-1.5 text-[10px] text-violet-400/60">
                       <span>
                         {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
