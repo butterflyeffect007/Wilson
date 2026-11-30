@@ -449,6 +449,7 @@ const WilsonOrb = React.forwardRef<HTMLDivElement, WilsonOrbProps>(
 
           <span ref={hlRef} className="wl-orb-highlight" style={{ transform: `translate(0px, 0px)` }} />
           <canvas ref={cityRef} className="wl-neuro-city" aria-hidden="true" />
+          <span className="iridescent-matrix-shimmer" aria-hidden="true" />
           {isThinking && <span className="wilson-orb-shimmer" />}
           {preparing && !isSpeaking && !isThinking && <span className="wl-orb-preparing" aria-hidden="true" />}
         </div>
