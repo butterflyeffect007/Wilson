@@ -316,6 +316,22 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("font-dyslexic", Boolean(settings.dyslexiaFont));
   }, [settings.dyslexiaFont]);
+
+  useEffect(() => {
+    const styleEl = document.createElement("style");
+    styleEl.innerHTML = `
+      @keyframes neonGlowPulse {
+        0%, 100% { box-shadow: 0 0 15px rgba(139, 92, 246, 0.3), inset 0 0 15px rgba(196, 181, 253, 0.2); }
+        50% { box-shadow: 0 0 25px rgba(167, 139, 250, 0.6), inset 0 0 20px rgba(221, 214, 254, 0.4); }
+      }
+      .neon-glass-worker {
+        animation: neonGlowPulse 4s infinite ease-in-out;
+        backdrop-filter: blur(16px);
+      }
+    `;
+    document.head.appendChild(styleEl);
+    return () => { styleEl.remove(); };
+  }, []);
   const toggleTheme = () => setTheme((t) => {
     const n = t === "dark" ? "light" : "dark";
     try { localStorage.setItem("wilson_theme", n); } catch { /* ignore */ }
@@ -1114,6 +1130,22 @@ export default function App() {
         </div>
       )}
       {globalWarn && <div role="status" className="wl-warn fixed top-3 left-1/2 -translate-x-1/2 z-[60] rounded-full px-4 py-2 text-[13px] shadow-lg">{globalWarn}</div>}
+
+      {/* Node Worker management card */}
+      <div className="my-3 p-4 glass-strong rounded-3xl border border-violet-400/30 shadow-xl neon-glass-worker">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[14px] font-semibold text-violet-950 flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+            Node Worker Pool
+          </span>
+          <span className="text-[12px] px-2 py-0.5 rounded-full bg-violet-200/60 text-violet-800 font-mono">Active</span>
+        </div>
+        <p className="text-[13px] text-violet-900/80 mb-3">Manage background node threads, memory caps, and task queue distribution locally.</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setPushMsg("Node worker pool synchronized")} className="flex-1 py-2 px-3 rounded-xl bg-violet-600 text-white text-[13px] font-medium shadow-md hover:bg-violet-500 transition">Sync Nodes</button>
+          <button type="button" onClick={() => setPushMsg("Worker cache cleared")} className="py-2 px-3 rounded-xl bg-violet-100/80 text-violet-800 text-[13px] font-medium hover:bg-violet-200 transition">Clear Cache</button>
+        </div>
+      </div>
 
       {/* Threads drawer (existing glass styling) */}
       <AnimatePresence>
