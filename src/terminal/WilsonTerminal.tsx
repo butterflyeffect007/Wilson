@@ -20,6 +20,8 @@ import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
 import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
 import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
+import RootShell from "./RootShell";
+import { rootShellHash } from "./rootShell";
 
 type TermMode = "fix" | "python";
 import "./WilsonTerminal.css";
@@ -111,6 +113,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [building, setBuilding] = useState<string[] | null>(null);
   const buildAbort = useRef<AbortController | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [rootOpen, setRootOpen] = useState(() => rootShellHash() && canUseSelfFix());
   const realFix = canUseSelfFix() && cachedIsAdmin() && !e2eFix;
   const [serverOk, setServerOk] = useState<boolean>(allowed);
   const setMode = (m: TermMode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
@@ -637,12 +640,18 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
               <div className="sf-pylink">
                 <button type="button" data-testid="mode-python" disabled={looping} onClick={() => { setMode("python"); setTab("terminal"); }}>Run Python on this phone <b>›</b></button>
               </div>
+              <div className="sf-rootlink">
+                <button type="button" data-testid="open-root-shell" onClick={() => setRootOpen(true)}>Root shell · full Linux <b>›</b></button>
+              </div>
             </>
           )}
           {fixView !== "review" && fixView !== "live" && mode === "python" && canUseSelfFix() && !e2eFix && (
             <button type="button" className="sf-back-fix" data-testid="mode-fix" disabled={looping} onClick={() => setMode("fix")}>
               ‹ Back to fixing Wilson{waitingCount ? " · a change is waiting" : ""}
             </button>
+          )}
+          {fixView !== "review" && fixView !== "live" && mode === "python" && canUseSelfFix() && !e2eFix && (
+            <div className="sf-rootlink"><button type="button" data-testid="open-root-shell-py" onClick={() => setRootOpen(true)}>Root shell · full Linux <b>›</b></button></div>
           )}
           {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "terminal" && (
             <>
@@ -780,6 +789,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
         </aside>}
       </div>
       {previewUrl && <PreviewOverlay url={previewUrl} onBack={() => setPreviewUrl(null)} />}
+      {rootOpen && canUseSelfFix() && <RootShell onBack={() => setRootOpen(false)} />}
     </div>
   );
 }

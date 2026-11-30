@@ -1,0 +1,49 @@
+/* Wilson's root shell: sits on top of the Terminal, same glass look. Inherits .wterm colors and fonts. */
+.wterm .rootsh{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:
+  radial-gradient(ellipse 70% 42% at 86% -6%, rgba(209,59,178,.36), transparent 58%),
+  radial-gradient(ellipse 62% 38% at -8% 16%, rgba(110,33,176,.34), transparent 55%),
+  radial-gradient(ellipse 60% 34% at 50% 108%, rgba(252,188,126,.16), transparent 62%),
+  #07040D}
+.wterm .rootsh .mark{font-family:"DM Mono",ui-monospace,monospace}
+.wterm .rs-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:6px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left))}
+.wterm .rootsh .win{margin:0 0 10px}
+.wterm .win.rs-intro{padding:14px 16px;font-size:13.5px;color:var(--text)}
+.wterm .win.rs-intro p{margin:0 0 8px}
+.wterm .win.rs-intro .rs-note{color:var(--soft);font-size:12px;margin:0}
+.wterm .win.rs-intro code{font-family:"DM Mono",ui-monospace,monospace;color:var(--ember)}
+.wterm .rs-term{max-height:none;font-size:12.5px;line-height:18px;margin:4px 8px 8px;
+  overflow-x:auto;-webkit-user-select:text;user-select:text}
+.wterm .rs-term .out{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.wterm .rs-dim{color:var(--soft)}
+.wterm .rs-wait{display:flex;align-items:center;gap:8px;color:#CDB4FF}
+.wterm .rs-spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(209,59,178,.3);border-top-color:#F2A6E2;animation:rs-spin 0.9s linear infinite;flex:none}
+@keyframes rs-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.wterm .rs-spin{animation:none}}
+.wterm .rs-acts{display:flex;gap:6px;padding:0 8px 10px}
+.wterm .rs-acts .btn{flex:1;min-height:36px;font-size:12px}
+.wterm .rs-clear{display:flex;justify-content:center;margin:4px 0 8px}
+.wterm .rs-clear .btn{min-height:34px;font-size:12px;padding:0 14px}
+.wterm .rs-dock{flex:none;padding:8px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background:linear-gradient(180deg,rgba(20,8,34,.5),rgba(12,5,22,.85));border-top:1px solid rgba(160,110,230,.22);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.wterm .rs-quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.wterm .rs-quick::-webkit-scrollbar{display:none}
+.wterm .rs-quick button{flex:none;font:400 12px "DM Mono",ui-monospace,monospace;color:#E7D2FF;min-height:32px;padding:0 11px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(160,110,230,.32);background:linear-gradient(180deg,rgba(60,24,80,.5),rgba(30,12,46,.38))}
+.wterm .rs-quick button:disabled{opacity:.45}
+.wterm .rs-composer{display:flex;gap:8px;align-items:flex-end}
+.wterm .rs-hash{font:500 16px "DM Mono",ui-monospace,monospace;color:#F2A6E2;align-self:center;flex:none}
+/* 16px keeps iOS Safari from zooming in on focus. */
+.wterm .rs-field{flex:1;min-width:0;min-height:44px;max-height:132px;resize:none;border-radius:16px;padding:11px 12px;
+  font:400 16px/21px "DM Mono",ui-monospace,monospace;color:var(--text);caret-color:var(--ember);
+  background:rgba(7,3,16,.78);border:1px solid var(--border);outline:none;field-sizing:content}
+.wterm .rs-field:focus{box-shadow:0 0 0 3px rgba(209,59,178,.22)}
+.wterm .rs-field::placeholder{color:rgba(232,214,255,.42)}
+.wterm .rs-run-btn{flex:none;min-height:44px;min-width:64px;padding:0 16px;border-radius:16px;border:0;cursor:pointer;color:#fff;
+  font:500 15px Lexend,sans-serif;background:linear-gradient(135deg,#6E21B0 0%,#B4309F 50%,#EB7B59 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 0 18px rgba(209,59,178,.45),0 0 10px rgba(243,159,95,.32)}
+.wterm .rs-run-btn:disabled{opacity:.45;cursor:default}
+.wterm .sf-rootlink{display:flex;justify-content:center;margin:-6px 0 12px}
+.wterm .sf-rootlink button{font:400 13.5px Lexend,sans-serif;color:var(--soft);padding:9px 16px;border-radius:12px;cursor:pointer;border:1px solid rgba(209,59,178,.35);background:rgba(10,4,20,.3)}
+.wterm .sf-rootlink button b{color:#F2A6E2;font-weight:500}
