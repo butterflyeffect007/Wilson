@@ -78,6 +78,33 @@ export async function buildSelfFixProposal(request: string, hooks: BuildHooks): 
     try {
       const prompt = editPromptMessages(request, sources, feedback || undefined);
       res = await ask(adapter, EDIT_SYSTEM, prompt.user, 4096, signal, prompt.history);
+      // A length stop is recoverable: continue the same response before parsing it.
+      // Keep every continuation in the conversation so the model can finish the exact format.
+      let combinedText = res.text;
+      let finishReason = res.finishReason;
+      let continuationHistory = [
+        ...(prompt.history ?? []),
+        { role: "user" as const, content: prompt.user },
+        { role: "assistant" as const, content: res.text },
+      ];
+      for (let continuation = 0; finishReason === "length" && continuation < 2; continuation++) {
+        const next = await ask(
+          adapter,
+          EDIT_SYSTEM,
+          "Continue the exact edit response from where it stopped. Do not repeat text already written. Finish all delimiters and end with DONE.",
+          4096,
+          signal,
+          continuationHistory,
+        );
+        combinedText += next.text;
+        finishReason = next.finishReason;
+        continuationHistory = [
+          ...continuationHistory,
+          { role: "user" as const, content: "Continue from the exact point where you stopped; do not repeat prior text." },
+          { role: "assistant" as const, content: next.text },
+        ];
+      }
+      res = { ...res, text: combinedText, finishReason };
     } catch (err) {
       const msg = String((err as Error)?.message || err);
       if (/\b413\b/.test(msg)) {
