@@ -262,7 +262,7 @@ export async function runOracle(userInput: string, opts: OracleOpts): Promise<Or
       systemContext: WILSON_BRAIN_PROMPT,
       preferLocal: !!pack,
       allowEscalate: true,
-      maxTokens: 280,
+      maxTokens: 4096,
     });
     return {
       reply: gen.reply || "The tool loop failed, and I couldn't get an answer either.",
@@ -285,7 +285,7 @@ export async function runOracle(userInput: string, opts: OracleOpts): Promise<Or
     systemContext: system,
     preferLocal: !!pack,
     allowEscalate: true,
-    maxTokens: 360,
+    maxTokens: 4096,
   });
   if (!gen.reply && pack) {
     gen = await generateWithActiveBrain({
@@ -293,7 +293,7 @@ export async function runOracle(userInput: string, opts: OracleOpts): Promise<Or
       systemContext: system,
       preferLocal: false,
       allowEscalate: true,
-      maxTokens: 360,
+      maxTokens: 4096,
     });
     gen = { ...gen, escalated: true };
   }
