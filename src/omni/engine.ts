@@ -111,7 +111,7 @@ async function chatWithEngine(engine: MLCEngine, userText: string, opts?: { syst
       { role: "system", content: opts?.system || WILSON_BRAIN_PROMPT },
       { role: "user", content: userText },
     ],
-    max_tokens: opts?.maxTokens ?? 120,
+    max_tokens: opts?.maxTokens ?? 4096,
     temperature: opts?.temperature ?? 0.8,
   }) as {
     choices?: { message?: { content?: string } }[];
@@ -246,7 +246,7 @@ export async function generateWithActiveBrain(opts: {
   temperature?: number;
 }): Promise<{ reply: string; brain: ActiveBrain; modelId: string; escalated: boolean; error?: string }> {
   const system = opts.systemContext || WILSON_BRAIN_PROMPT;
-  const maxTokens = opts.maxTokens ?? 280;
+  const maxTokens = opts.maxTokens ?? 4096;
   const temperature = opts.temperature ?? 0.8;
   const pack = loadedEngine;
   const wantLocal = opts.preferLocal !== false && !!pack;
