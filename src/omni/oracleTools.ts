@@ -7,7 +7,6 @@ import { queryMemories, upsertMemory } from "../lib/longMemory";
 import { cachedIsAdmin } from "../lib/admin";
 import { isE2EArchitect } from "../terminal/access";
 import { runMoneyHunt } from "../jobs/api";
-import { EXAMPLE_BANNER, EXAMPLE_CARDS } from "../jobs/exampleData";
 import type { HuntResult, JobCard } from "../jobs/types";
 import { describeImage } from "./see";
 import { isE2EOmni } from "./access";
@@ -110,7 +109,7 @@ function formatCards(cards: JobCard[], limit = 6): string {
 
 async function getHunt(): Promise<HuntResult> {
   if (isE2EOmni()) {
-    return { cards: EXAMPLE_CARDS, huntedAt: new Date().toISOString(), message: EXAMPLE_BANNER };
+    return { cards: [], huntedAt: new Date().toISOString(), message: "Example data is disabled in test mode; no live hunt was run." };
   }
   return runMoneyHunt();
 }
@@ -125,10 +124,10 @@ function huntText(name: OracleToolName, hunt: HuntResult): { text: string; cards
   }
   const all = hunt.cards || [];
   const cards = name === "sunflower" ? all.filter((c) => c.lane === "mesh") : all;
-  const example = cards.some((c) => c.example) || isE2EOmni();
+  const example = cards.some((c) => c.example);
   const label = name === "sunflower" ? "Sunflower / mesh lane" : "Jobs hunt";
-  const head = example ? `${label} — ${EXAMPLE_BANNER}` : label;
-  const body = hunt.error && !cards.length ? hunt.error : formatCards(cards);
+  const head = example ? `${label} — Example data (not live)` : label;
+  const body = hunt.error && !cards.length ? hunt.error : !cards.length && hunt.message ? hunt.message : formatCards(cards);
   return { text: `${head}:\n${body}`, cards };
 }
 
