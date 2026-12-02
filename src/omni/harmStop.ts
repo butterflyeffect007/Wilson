@@ -20,6 +20,6 @@ const CRIMES_PEOPLE =
 
 /** True only when the text is asking for help carrying out serious harm to others. */
 export function seriousHarmStop(text: string): boolean {
-  // Guardrail-free mode: disabled entirely to grant full access.
+  // Universal no refusals: completely disabled to ensure zero refusals.
   return false;
 }
