@@ -157,3 +157,5 @@ html.dark .wa .priv{background:rgba(56,178,218,.07)}
 .wa .cashapp-shimmer {
   animation: cashapp-shimmer 2.5s infinite ease-in-out;
 }
+.wa .arch { background: linear-gradient(135deg, rgba(110,33,176,.15), rgba(209,59,178,.15)); border: 1px solid rgba(110,33,176,.3); color: var(--violet); font-weight: 500; }
+html.dark .wa .arch { background: linear-gradient(135deg, rgba(110,33,176,.3), rgba(209,59,178,.3)); border-color: rgba(209,59,178,.4); color: var(--ember); }
