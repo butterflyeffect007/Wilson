@@ -16,7 +16,7 @@ export function HomePage({ user, onStart }: { user: AcctUser | null; onStart: ()
         <div className="logowrap"><div className="halo" aria-hidden="true" /><img className="logo" src={logo} alt="W22 Wilson logo" width={300} height={169} /></div>
         <h1>Wilson + The Only One</h1>
         <div className="tag grad">Imagination becomes intelligence™</div>
-        <p className="d">Wilson is a warm, thoughtful AI companion that lives in your browser. Talk or type, think out loud, plan, or explore an idea. He listens, and he remembers what matters to you.</p>
+        <p className="d">"Intelligence without warmth is just calculation. Wilson is here to actually care about what you're building."</p>
       </div>
       <div className="ctas">
         <button type="button" className="btn" onClick={onStart}>Start chatting <span aria-hidden="true" style={{ fontSize: 17 }}>→</span></button>
