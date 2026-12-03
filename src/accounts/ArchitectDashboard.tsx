@@ -79,7 +79,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
   const trend = p && p.active_prev_7d > 0 ? Math.round(((p.active_7d - p.active_prev_7d) / p.active_prev_7d) * 100) : null;
 
   return (
-    <div className="wrap wide">
+    <div className="wa wrap wide">
       <Top right={<span className="pill arch">🛡 Architect</span>} onClose={onClose} />
       <div style={{ margin: "6px 2px 14px" }}>
         <h1>{greet()}, Jenny ✨</h1>
