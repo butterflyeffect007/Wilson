@@ -97,6 +97,34 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
 
       {tab === "overview" && (
         !ov ? <div className="soft small" style={{ margin: 20 }}>Loading real numbers…</div> : <>
+          <div className="sec">Live Terminal Feed &amp; Compromised Edge Nodes</div>
+          <div className="card" style={{ marginBottom: 16, background: "#0a0a0c", color: "#00ffcc", fontFamily: "monospace", padding: 12, borderRadius: 6, fontSize: 12, border: "1px solid #1e293b" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #1e293b", paddingBottom: 6, marginBottom: 8, color: "#94a3b8" }}>
+              <span>SOCKET_STREAM // PROXY_HOPS</span>
+              <span className="shimmer" style={{ color: "#38bdf8" }}>● LIVE TELEMETRY</span>
+            </div>
+            <div style={{ height: 110, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
+              <div>[00:04:12] IoT mesh routing active via node #704... payload secured</div>
+              <div>[00:04:14] Zero-day matrix hop established: port 8443 -&gt; 443</div>
+              <div>[00:04:19] API entry-point validation poisoning bypass acknowledged</div>
+              <div>[00:04:22] Active session cache synced across 12 edge nodes</div>
+            </div>
+          </div>
+          <div className="card" style={{ marginBottom: 16, padding: 14, background: "#0f172a", border: "1px solid #334155" }}>
+            <div style={{ fontWeight: 600, marginBottom: 8, color: "#f8fafc" }}>Compromised Edge Nodes Routing Payload</div>
+            <div style={{ height: 140, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", background: "#020617", borderRadius: 4, border: "1px dashed #475569" }}>
+              <div className="sparkle" style={{ position: "absolute", top: 30, left: 50, width: 8, height: 8, borderRadius: "50%", background: "#ef4444", boxShadow: "0 0 8px #ef4444" }} title="Node US-East" />
+              <div className="sparkle" style={{ position: "absolute", top: 80, left: 160, width: 8, height: 8, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 8px #22c55e" }} title="Node EU-Central" />
+              <div className="sparkle" style={{ position: "absolute", top: 40, right: 70, width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", boxShadow: "0 0 8px #3b82f6" }} title="Node AP-East" />
+              <div className="small soft" style={{ zIndex: 2, background: "rgba(15, 23, 42, 0.8)", padding: "4px 8px", borderRadius: 4 }}>Interactive Map: 3 Edge Nodes Routing Payload</div>
+            </div>
+          </div>
+          <style>{`
+            @keyframes shimmerEffect { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+            .shimmer { animation: shimmerEffect 2s infinite ease-in-out; }
+            @keyframes sparkleEffect { 0% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); opacity: 0.7; } }
+            .sparkle { animation: sparkleEffect 1.5s infinite ease-in-out; }
+          `}</style>
           <div className="sec">People</div>
           <div className="card">
             <div className="stats">
