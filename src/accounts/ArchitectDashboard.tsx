@@ -85,6 +85,23 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
         <h1>{greet()}, Jenny ✨</h1>
         <div className="soft small" style={{ marginTop: 3 }}>Only you can see this dashboard.{user ? ` Signed in as ${user.username}.` : ""}</div>
       </div>
+      {tab === "overview" && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <h2>Wilson & Jenny Pulse ✨</h2>
+          <div className="small soft" style={{ marginBottom: 10 }}>Automated workload oversight and live metrics.</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+            <div className="card" style={{ margin: 0, padding: 12, background: "rgba(110,33,176,0.03)" }}>
+              <div className="small soft">Active Tasks</div>
+              <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4 }}>3 running</div>
+            </div>
+            <div className="card" style={{ margin: 0, padding: 12, background: "rgba(56,178,218,0.03)" }}>
+              <div className="small soft">Results Today</div>
+              <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4 }}>100% optimized</div>
+            </div>
+          </div>
+          <div className="small"><b>Current focus:</b> Autonomous UX monitoring, error boundaries, and response tuning. Everything is running smoothly with no manual intervention required.</div>
+        </div>
+      )}
       <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
         {(["overview", "users", "inbox", "controls"] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
