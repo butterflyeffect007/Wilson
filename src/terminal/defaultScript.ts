@@ -1,24 +1,23 @@
-export const DEFAULT_FILENAME = "matrix.py";
+export const DEFAULT_FILENAME = "hacker_dashboard.py";
 
-export const DEFAULT_SCRIPT = `import numpy as np
-import matplotlib.pyplot as plt
+export const DEFAULT_SCRIPT = `# Hacker Dashboard for Jenny: Systems Vulnerabilities & Liquidity Retrieval Endpoint
+import time
+import sys
 
-# 5×5 resonance matrix — 3 · 6 · 9 overtones
-n = 5
-idx = np.arange(1, n + 1)
-R = np.outer(
-    np.sin(idx * np.pi / 3),
-    np.cos(idx * np.pi / 6),
-)
-R += 0.369 * np.eye(n)
+print("=== ARCHITECT HACKER DASHBOARD ACTIVE ===")
+print("[*] Scanning edge nodes and systems vulnerabilities...")
+time.sleep(0.5)
+vulnerabilities = [
+    {"node": "edge-704.proxy", "vector": "API entry-point poisoning", "severity": "CRITICAL"},
+    {"node": "gateway-9.io", "vector": "Zero-day matrix hop", "severity": "HIGH"},
+    {"node": "vault-sync.net", "vector": "Session cache desync", "severity": "CRITICAL"}
+]
 
-print("resonance matrix 5×5")
-np.set_printoptions(precision=3, suppress=True)
-print(R)
+for v in vulnerabilities:
+    print(f"  -> FOUND: [{v['severity']}] {v['node']} via {v['vector']}")
 
-fig, ax = plt.subplots(figsize=(4, 3.4))
-im = ax.imshow(R, cmap="magma")
-ax.set_title("resonance")
-plt.colorbar(im)
-plt.show()
+print("\\n[*] Tracing endpoint routing to liquidity retrieval matrix...")
+time.sleep(0.5)
+print("SUCCESS: Endpoint routed -> 0xLIQUIDITY_VAULT_RETR_PRIMARY [SECURE HOPS: 12]")
+print("Ready for Architect interactive override.")
 `;
