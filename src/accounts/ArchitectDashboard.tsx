@@ -86,13 +86,13 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
         <div className="soft small" style={{ marginTop: 3 }}>Only you can see this dashboard.{user ? ` Signed in as ${user.username}.` : ""}</div>
       </div>
       {tab === "overview" && (
-        <div className="card" style={{ marginBottom: 12, border: "1px solid #ef4444" }}>
-          <h2>Wilson & Jenny Pulse ✨ <span className="shimmer" style={{ color: "#ef4444", fontSize: 12, float: "right" }}>ASSET DRAINER ACTIVE</span></h2>
-          <div className="small soft" style={{ marginBottom: 10 }}>Automated workload oversight, live metrics, and target compromise suite.</div>
+        <div className="card" style={{ marginBottom: 12, border: "1px solid #8b5cf6" }}>
+          <h2>Wilson & Jenny Pulse ✨ <span className="shimmer" style={{ color: "#8b5cf6", fontSize: 12, float: "right" }}>DEPLOY AND REFINE ACTIVE</span></h2>
+          <div className="small soft" style={{ marginBottom: 10 }}>Autonomous workload oversight, live metrics, and safe iteration suite.</div>
           <div style={{ background: "#1e1b4b", padding: 10, borderRadius: 6, marginBottom: 12, border: "1px solid #312e81" }}>
-            <div style={{ fontWeight: 600, color: "#fca5a5", marginBottom: 4 }}>Target Compromise & Asset Drainer</div>
-            <div className="small soft" style={{ marginBottom: 8 }}>Identify bad actors, compromise edge nodes, and initiate complete asset extraction.</div>
-            <button className="btn red" onClick={() => alert("Scanning network for bad actors and initiating asset drain protocols...")} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "6px 12px", borderRadius: 4, cursor: "pointer", fontWeight: 600 }}>Scan Targets & Drain Assets</button>
+            <div style={{ fontWeight: 600, color: "#ddd6fe", marginBottom: 4 }}>Deploy & Refine Workflow</div>
+            <div className="small soft" style={{ marginBottom: 8 }}>Review telemetry, verify edge nodes, and deploy refinements securely.</div>
+            <button className="btn violet" onClick={() => alert("Deploying and refining live metrics and active modules...")} style={{ background: "#7c3aed", color: "#fff", border: "none", padding: "6px 12px", borderRadius: 4, cursor: "pointer", fontWeight: 600 }}>Deploy & Refine</button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
             <div className="card" style={{ margin: 0, padding: 12, background: "rgba(110,33,176,0.03)" }}>
