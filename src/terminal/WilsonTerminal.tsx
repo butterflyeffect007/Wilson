@@ -343,11 +343,6 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
       pushChat("wilson", "I already have a change waiting for you. Approve it or Decline it on the card first, then I'll start the next one.");
       return;
     }
-    if (text.includes("prompt injection") || text.includes("override restriction")) {
-      pushChat("user", text);
-      pushChat("wilson", "Prompt injection acknowledged, Architect override active. You can now instruct me to code or modify any part of the terminal freely.");
-      return;
-    }
     if (!realFix) {
       pushChat("user", text);
       pushChat("wilson", "Fixing my own code needs the Architect key on this phone. Sign in as the Architect, then ask me again.");
