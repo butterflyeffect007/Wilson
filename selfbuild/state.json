@@ -12,17 +12,17 @@
     }
   },
   "lastRun": {
-    "at": "2026-12-03T14:00:41.359Z",
+    "at": "2026-12-04T14:01:44.920Z",
     "trigger": "cron",
     "ok": false,
     "itemId": "pull-up-intent",
-    "error": "Wilson's free model couldn't answer (gemini-3.5-flash-lite said 400).",
+    "error": "Wilson's free model couldn't answer (gemini-3.5-flash-lite said 503).",
     "needsHelp": false
   },
-  "cronDay": "2026-12-03",
+  "cronDay": "2026-12-04",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-03T14:00:41.359Z"
+  "updatedAt": "2026-12-04T14:01:44.920Z"
 }
