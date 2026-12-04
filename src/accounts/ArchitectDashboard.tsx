@@ -51,7 +51,7 @@ function Spark({ series }: { series: { day: string; chats: number }[] }) {
 }
 
 export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<"overview" | "beta" | "inbox" | "users" | "flags">("overview");
   const [ov, setOv] = useState<Overview | null>(null);
   const [lat, setLat] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
