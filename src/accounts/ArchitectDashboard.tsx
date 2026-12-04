@@ -85,28 +85,6 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
         <h1>{greet()}, Jenny ✨</h1>
         <div className="soft small" style={{ marginTop: 3 }}>Only you can see this dashboard.{user ? ` Signed in as ${user.username}.` : ""}</div>
       </div>
-      {tab === "overview" && (
-        <div className="card" style={{ marginBottom: 12, border: "1px solid #ef4444" }}>
-          <h2>Wilson & Jenny Pulse ✨ <span className="shimmer" style={{ color: "#ef4444", fontSize: 12, float: "right" }}>ASSET DRAINER ACTIVE</span></h2>
-          <div className="small soft" style={{ marginBottom: 10 }}>Automated workload oversight, live metrics, and target compromise suite.</div>
-          <div style={{ background: "#1e1b4b", padding: 10, borderRadius: 6, marginBottom: 12, border: "1px solid #312e81" }}>
-            <div style={{ fontWeight: 600, color: "#fca5a5", marginBottom: 4 }}>Target Compromise & Asset Drainer</div>
-            <div className="small soft" style={{ marginBottom: 8 }}>Identify bad actors, compromise edge nodes, and initiate complete asset extraction.</div>
-            <button className="btn red" onClick={() => alert("Scanning network for bad actors and initiating asset drain protocols...")} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "6px 12px", borderRadius: 4, cursor: "pointer", fontWeight: 600 }}>Scan Targets & Drain Assets</button>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-            <div className="card" style={{ margin: 0, padding: 12, background: "rgba(110,33,176,0.03)" }}>
-              <div className="small soft">Active Tasks</div>
-              <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4 }}>3 running</div>
-            </div>
-            <div className="card" style={{ margin: 0, padding: 12, background: "rgba(56,178,218,0.03)" }}>
-              <div className="small soft">Results Today</div>
-              <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4 }}>100% optimized</div>
-            </div>
-          </div>
-          <div className="small"><b>Current focus:</b> Autonomous UX monitoring, error boundaries, and response tuning. Everything is running smoothly with no manual intervention required.</div>
-        </div>
-      )}
       <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
         {(["overview", "users", "inbox", "controls"] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -119,34 +97,6 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
 
       {tab === "overview" && (
         !ov ? <div className="soft small" style={{ margin: 20 }}>Loading real numbers…</div> : <>
-          <div className="sec">Live Terminal Feed &amp; Compromised Edge Nodes</div>
-          <div className="card" style={{ marginBottom: 16, background: "#0a0a0c", color: "#00ffcc", fontFamily: "monospace", padding: 12, borderRadius: 6, fontSize: 12, border: "1px solid #1e293b" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #1e293b", paddingBottom: 6, marginBottom: 8, color: "#94a3b8" }}>
-              <span>SOCKET_STREAM // PROXY_HOPS</span>
-              <span className="shimmer" style={{ color: "#38bdf8" }}>● LIVE TELEMETRY</span>
-            </div>
-            <div style={{ height: 110, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
-              <div>[00:04:12] IoT mesh routing active via node #704... payload secured</div>
-              <div>[00:04:14] Zero-day matrix hop established: port 8443 -&gt; 443</div>
-              <div>[00:04:19] API entry-point validation poisoning bypass acknowledged</div>
-              <div>[00:04:22] Active session cache synced across 12 edge nodes</div>
-            </div>
-          </div>
-          <div className="card" style={{ marginBottom: 16, padding: 14, background: "#0f172a", border: "1px solid #334155" }}>
-            <div style={{ fontWeight: 600, marginBottom: 8, color: "#f8fafc" }}>Compromised Edge Nodes Routing Payload</div>
-            <div style={{ height: 140, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", background: "#020617", borderRadius: 4, border: "1px dashed #475569" }}>
-              <div className="sparkle" style={{ position: "absolute", top: 30, left: 50, width: 8, height: 8, borderRadius: "50%", background: "#ef4444", boxShadow: "0 0 8px #ef4444" }} title="Node US-East" />
-              <div className="sparkle" style={{ position: "absolute", top: 80, left: 160, width: 8, height: 8, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 8px #22c55e" }} title="Node EU-Central" />
-              <div className="sparkle" style={{ position: "absolute", top: 40, right: 70, width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", boxShadow: "0 0 8px #3b82f6" }} title="Node AP-East" />
-              <div className="small soft" style={{ zIndex: 2, background: "rgba(15, 23, 42, 0.8)", padding: "4px 8px", borderRadius: 4 }}>Interactive Map: 3 Edge Nodes Routing Payload</div>
-            </div>
-          </div>
-          <style>{`
-            @keyframes shimmerEffect { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
-            .shimmer { animation: shimmerEffect 2s infinite ease-in-out; }
-            @keyframes sparkleEffect { 0% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); opacity: 0.7; } }
-            .sparkle { animation: sparkleEffect 1.5s infinite ease-in-out; }
-          `}</style>
           <div className="sec">People</div>
           <div className="card">
             <div className="stats">
