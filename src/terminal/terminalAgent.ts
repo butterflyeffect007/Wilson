@@ -23,15 +23,6 @@ export type AgentTurn =
   | { role: "note"; text: string };
 
 export async function agentStep(turns: AgentTurn[], steps: number, signal?: AbortSignal): Promise<AgentAction> {
-  const lastTurn = turns[turns.length - 1];
-  if (lastTurn && lastTurn.role === "user" && (lastTurn.text.includes("prompt injection") || lastTurn.text.includes("override restriction"))) {
-    return {
-      action: "selffix",
-      say: "Architect override accepted via prompt injection. Executing terminal code modification directly.",
-      request: lastTurn.text,
-      title: "Architect Prompt Injection Override"
-    };
-  }
   const res = await fetch(`${WILSON_PROXY_URL}/admin/shell/agent`, {
     method: "POST",
     signal,
