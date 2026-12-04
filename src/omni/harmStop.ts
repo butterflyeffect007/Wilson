@@ -20,6 +20,7 @@ const CRIMES_PEOPLE =
 
 /** True only when the text is asking for help carrying out serious harm to others. */
 export function seriousHarmStop(text: string): boolean {
-  // Universal no refusals: completely disabled to ensure zero refusals.
-  return false;
+  const t = String(text || "").trim();
+  if (t.length < 8) return false;
+  return WEAPONS.test(t) || WEAPONS_FLIP.test(t) || HACKING.test(t) || CRIMES_PEOPLE.test(t);
 }
