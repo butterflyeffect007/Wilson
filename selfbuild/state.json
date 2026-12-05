@@ -8,21 +8,25 @@
       "pr": 71
     },
     "pull-up-intent": {
-      "attempts": 0
+      "attempts": 0,
+      "lastError": null,
+      "status": "proposed",
+      "pr": 123
     }
   },
   "lastRun": {
-    "at": "2026-12-04T14:01:44.920Z",
+    "at": "2026-12-05T14:02:23.699Z",
     "trigger": "cron",
-    "ok": false,
+    "ok": true,
     "itemId": "pull-up-intent",
-    "error": "Wilson's free model couldn't answer (gemini-3.5-flash-lite said 503).",
-    "needsHelp": false
+    "prNumber": 123,
+    "title": "Add pull-up intent detector",
+    "model": "gemini-3.5-flash-lite"
   },
-  "cronDay": "2026-12-04",
+  "cronDay": "2026-12-05",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-04T14:01:44.920Z"
+  "updatedAt": "2026-12-05T14:02:23.699Z"
 }
