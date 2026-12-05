@@ -618,10 +618,10 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
         </div>
 
 
-        {(mode === "python" || !canUseSelfFix()) && <div className="tabs" role="tablist" aria-label="Terminal views">
+        <div className="tabs" role="tablist" aria-label="Terminal views">
           <button type="button" role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "on" : ""} onClick={() => setTab("terminal")}>Terminal</button>
           <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>Files / snippets</button>
-        </div>}
+        </div>
 
         <div className="scroll" id="wterm-scroll" ref={scrollRef}>
           {fixView === "review" && proposal && (
