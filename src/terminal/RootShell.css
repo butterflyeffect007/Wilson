@@ -12,6 +12,8 @@
 .wterm .win.rs-intro p{margin:0 0 8px}
 .wterm .win.rs-intro .rs-note{color:var(--soft);font-size:12px;margin:0}
 .wterm .win.rs-intro code{font-family:"DM Mono",ui-monospace,monospace;color:var(--ember)}
+.wterm .bridge-glow{box-shadow:0 0 20px rgba(209,59,178,0.4);animation:bridge-shimmer 2.5s infinite ease-in-out;}
+@keyframes bridge-shimmer{0%,100%{opacity:0.85;}50%{opacity:1;box-shadow:0 0 30px rgba(242,166,226,0.6);}}
 .wterm .rs-term{max-height:none;font-size:12.5px;line-height:18px;margin:4px 8px 8px;
   overflow-x:auto;-webkit-user-select:text;user-select:text}
 .wterm .rs-term .out{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
