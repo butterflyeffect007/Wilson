@@ -83,3 +83,8 @@ export function runText(r: RootRun): string {
 export function rootShellHash(): boolean {
   try { return /^#\/?terminal[?&](?:.*&)?root(?:&|=|$)/.test(location.hash); } catch { return false; }
 }
+
+/** Terminal bridge status check for the Architect. */
+export function checkTerminalBridge(): boolean {
+  return typeof window !== "undefined" && !!WILSON_PROXY_URL;
+}
