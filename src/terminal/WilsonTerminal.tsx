@@ -612,9 +612,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           <div className="mark">W</div>
           <div className="titles">
             <h1>Wilson's Terminal</h1>
-            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson runs it, codes it, or changes himself. You approve." : "shared screen · he writes & runs it"}</div>
+            <div className="sub">{mode === "fix" && canUseSelfFix() && !e2eFix ? "Wilson runs it, codes it, or changes himself. You approve." : "shared screen · terminal bridge ready"}</div>
           </div>
-          {!(mode === "fix" && canUseSelfFix() && !e2eFix) && <div className="badge">{chrome?.badge || <>Python · runs<br />on this phone</>}</div>}
+          {!(mode === "fix" && canUseSelfFix() && !e2eFix) && <div className="badge">{chrome?.badge || <>Terminal bridge<br />active on VM</>}</div>}
         </div>
 
 
