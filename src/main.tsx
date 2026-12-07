@@ -14,6 +14,20 @@ import "./rainbow.css";
 
 startVisualViewportSync();
 
+// Console diagnostic helper for Jenny to verify proxy connection and settings
+import { WILSON_PROXY_URL } from "./App";
+(window as unknown as Record<string, unknown>).wilsonProxyCheck = async () => {
+  console.log("[Wilson Diagnostics] Checking proxy connection...", { WILSON_PROXY_URL });
+  try {
+    const start = performance.now();
+    const res = await fetch(`${WILSON_PROXY_URL}/`, { method: "GET" }).catch(() => null);
+    const ms = Math.round(performance.now() - start);
+    console.log("[Wilson Diagnostics] Proxy response:", { status: res?.status, ok: res?.ok, latencyMs: ms });
+  } catch (err) {
+    console.error("[Wilson Diagnostics] Proxy check failed:", err);
+  }
+};
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary label="Wilson">
