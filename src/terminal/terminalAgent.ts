@@ -10,7 +10,7 @@ const WILSON_PROXY_URL: string =
   ((import.meta.env.VITE_WILSON_PROXY_URL as string | undefined)?.trim()) ||
   "https://wilson-proxy.butterflyeffect007.workers.dev";
 
-export const MAX_AGENT_STEPS = 8;
+export const MAX_AGENT_STEPS = 25;
 
 export type AgentAction = {
   action: "run" | "done" | "ask" | "selffix" | "handoff";
