@@ -359,10 +359,14 @@ html.dark [class*="hover:bg-violet-50"]:hover, html.dark [class*="hover:bg-white
 .wl-thin { font-weight: 300; }
 
 /* Iridescent matrix strain */
-.iridescent-matrix-strain { position: relative; animation: iridescent-matrix-pulse 4s ease-in-out infinite; }
+.iridescent-matrix-strain { position: relative; animation: iridescent-matrix-pulse 4s ease-in-out infinite, mesh-shimmer 3s ease-in-out infinite; }
 @keyframes iridescent-matrix-pulse {
   0%, 100% { filter: hue-rotate(0deg) saturate(1) brightness(1); transform: scale(1); }
   50% { filter: hue-rotate(45deg) saturate(1.4) brightness(1.15); transform: scale(1.01); }
+}
+@keyframes mesh-shimmer {
+  0%, 100% { box-shadow: 0 0 15px rgba(46,128,228,0.3), inset 0 0 10px rgba(169,47,184,0.2); }
+  50% { box-shadow: 0 0 25px rgba(219,86,105,0.5), inset 0 0 18px rgba(46,128,228,0.4); }
 }
 
 .iridescent-matrix-shimmer {
