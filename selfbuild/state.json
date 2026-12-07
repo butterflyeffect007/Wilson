@@ -15,15 +15,15 @@
     }
   },
   "lastRun": {
-    "at": "2026-12-06T14:00:37.392Z",
+    "at": "2026-12-07T14:00:38.157Z",
     "trigger": "cron",
     "ok": true,
     "skipped": "2 changes are already waiting for you"
   },
-  "cronDay": "2026-12-06",
+  "cronDay": "2026-12-07",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-06T14:00:37.392Z"
+  "updatedAt": "2026-12-07T14:00:38.157Z"
 }
