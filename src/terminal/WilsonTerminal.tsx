@@ -812,7 +812,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 e.preventDefault();
                 pasteInto(draftMsg, e.currentTarget, text, setDraftMsg);
               }}
-              placeholder={looping || agent.busy ? "Wilson is working…" : mode === "fix" && canUseSelfFix() ? "Ask Wilson to run, code, or change anything" : "Ask Wilson to write Python"}
+              placeholder={looping || agent.busy ? "Wilson mesh active (Go peer-to-peer node)…" : mode === "fix" && canUseSelfFix() ? "Ask Wilson to run, code, or change anything" : "Ask Wilson to write Python"}
               aria-label="Message Wilson"
               disabled={looping || agent.busy}
               autoCapitalize={unified ? "sentences" : undefined}
