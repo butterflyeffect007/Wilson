@@ -15,15 +15,17 @@
     }
   },
   "lastRun": {
-    "at": "2026-12-07T14:00:38.157Z",
+    "at": "2026-12-08T14:00:49.374Z",
     "trigger": "cron",
-    "ok": true,
-    "skipped": "2 changes are already waiting for you"
+    "ok": false,
+    "itemId": "quiet-hours",
+    "error": "Wilson's free model couldn't answer (gemini-3.5-flash-lite said 503).",
+    "needsHelp": false
   },
-  "cronDay": "2026-12-07",
+  "cronDay": "2026-12-08",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-07T14:00:38.157Z"
+  "updatedAt": "2026-12-08T14:00:49.374Z"
 }
