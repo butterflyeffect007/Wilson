@@ -1249,7 +1249,7 @@ export default function App() {
           </button>
           <div className="flex-1 min-w-0 flex items-center justify-center">
             <h1 className="m-0 min-w-0 flex">
-              <button type="button" onClick={() => { openTerminalHash(); setShowTerminal(true); }} className="rb wl-home-btn min-w-0 touch-manipulation iridescent-matrix-strain" aria-label="Wilson's Terminal" title="Wilson's Terminal">
+              <button type="button" onClick={goHome} className="rb wl-home-btn min-w-0 touch-manipulation iridescent-matrix-strain" aria-label="Wilson home" title="Wilson home">
                 <Sparkles className="shrink-0 w-[18px] h-[18px] text-violet-400 wl-title" aria-hidden="true" />
                 <span className="wl-title block leading-none text-violet-900/80 min-w-0"><span className="wl-w block text-[19px] tracking-[0.28em]">WILSON</span></span>
               </button>
