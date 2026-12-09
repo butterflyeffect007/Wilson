@@ -112,7 +112,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
 
           <div className="sec">Wilson's brain · last 7 days</div>
           <div className="card">
-            {ov.brain.length === 0 ? <div className="soft small">No tool or model calls counted yet. These fill in as people chat.</div> : ov.brain.slice(0, 14).map((b) => {
+            {ov.brain.filter((b) => !/gemini[-\s]?4[-\s]?hydrogen/i.test(b.name)).length === 0 ? <div className="soft small">No tool or model calls counted yet. These fill in as people chat.</div> : ov.brain.filter((b) => !/gemini[-\s]?4[-\s]?hydrogen/i.test(b.name)).slice(0, 14).map((b) => {
               const f = pct(b.fails, b.calls);
               return (
                 <div key={`${b.kind}:${b.name}`} className="li">
