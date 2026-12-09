@@ -490,6 +490,12 @@ export default function App() {
         // The complete server payload must be durable in the append-only archive
         // before the resumable cursor is acknowledged or the compact UI cache is updated.
         await archiveRemoteConversationChanges(syncOwnerId, changes);
+        // The account may change while IndexedDB is committing; keep the archived page
+        // under its original owner, but never merge it into the newly active account's UI.
+        if (getUser()?.id !== syncOwnerId || getToken() !== syncToken) {
+          discardPendingRemoteMerge(syncOwnerId);
+          return;
+        }
         const next = applyRemote(threadsRef.current, changes);
         threadsRef.current = next;
         setThreads(next);
