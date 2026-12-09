@@ -923,6 +923,7 @@ html.dark .wl-orb-ring { border-color: rgba(255,255,255,.18) !important; }
 .glass::before, .glass-strong::before, .msg-wilson::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
   background: var(--w-spectrum-soft);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+html:not(.dark) body { background-color: #faf5ff; }
 html:not(.dark) .glass, html:not(.dark) .glass-strong, html:not(.dark) .msg-wilson { --wl-card-glow: 0 10px 30px -12px rgba(110,33,176,.28), 0 6px 22px -14px rgba(235,123,89,.35) !important; }
 html.dark .glass, html.dark .glass-strong, html.dark .msg-wilson { box-shadow: 0 0 26px -8px rgba(110,33,176,.6), 0 0 18px -10px rgba(56,178,218,.5), 0 0 18px -10px rgba(243,159,95,.35) !important; }
 
