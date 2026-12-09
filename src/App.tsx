@@ -70,7 +70,7 @@ import { useSpeechToText } from "./hooks/useSpeechToText";
 import { startScreenAwake } from "./lib/screenAwake";
 import { startCapture, stopCapture, embedSpeaker } from "./lib/voiceCapture";
 import { identify, loadProfiles, saveProfiles, renameProfile, mergeProfiles, splitLast, DEFAULT_THRESHOLD, type SpeakerProfile } from "./lib/speakerMatch";
-import { searchMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange } from "./lib/longMemory";
+import { searchMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
 import { archiveConversationThreads, archiveConversationTombstones, archiveRemoteConversationChanges, loadConversationArchive } from "./lib/conversationArchive";
 import { analyzeProsody, classify, EMOTION_CONFIDENCE_MIN, EMOTION_GUIDANCE, EMOTION_TTS_SPEED, type EmotionTag } from "./lib/emotion";
 
