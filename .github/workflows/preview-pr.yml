@@ -42,7 +42,7 @@ jobs:
         run: npm install
 
       - name: Test conversation preservation
-        run: node --experimental-strip-types --test tests/memory/threadSignature.test.ts tests/memory/conversationArchive.test.ts
+        run: node --experimental-strip-types --test tests/memory/threadSignature.test.ts tests/memory/conversationArchive.test.ts tests/memory/localMemoryScope.test.ts
 
       - name: Build
         run: npm run build
