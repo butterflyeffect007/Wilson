@@ -1,3 +1,4 @@
+// Regression coverage for append-only archive revisions and account isolation.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { selectLatestArchiveEntries, type ConversationArchiveEntry } from "../../src/lib/conversationArchive.ts";
