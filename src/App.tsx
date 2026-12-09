@@ -428,7 +428,12 @@ export default function App() {
     if (!getToken()) return;
     try {
       const changes = await pullRemote();
-      if (changes.length) setThreads((prev) => { const next = applyRemote(prev, changes); threadsRef.current = next; return next; });
+      if (changes === null) return; // another pull is still in progress; never push against an unmerged archive
+      if (changes.length) {
+        setThreads((prev) => { const next = applyRemote(prev, changes); threadsRef.current = next; return next; });
+        setSyncNote("Restoring conversation history from your account…");
+        return; // merge remote history before any local upload can run
+      }
       const r = await pushChanges(threadsRef.current);
       const mem = await pullMemoryPack();
       if (mem === "ok") {
