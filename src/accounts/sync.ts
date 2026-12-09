@@ -56,9 +56,15 @@ export function applyRemote(prev: StoredThread[], changes: RemoteChat[]): Stored
 
 let busy = false;
 let pendingMeta: Meta | null = null;
+let pendingChanges: RemoteChat[] | null = null;
 /** Fetch everything that changed on the server since the last acknowledged merge. */
 export async function pullRemote(): Promise<RemoteChat[] | null> {
-  const u = getUser(); if (!u || !getToken() || busy || pendingMeta) return null;
+  const u = getUser(); if (!u || !getToken() || busy) return null;
+  if (pendingMeta) {
+    if (pendingMeta.uid === u.id && pendingChanges) return pendingChanges;
+    pendingMeta = null;
+    pendingChanges = null;
+  }
   busy = true;
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
@@ -71,7 +77,7 @@ export async function pullRemote(): Promise<RemoteChat[] | null> {
       if (!d.more) { meta.backfillComplete = true; break; }
     }
     // Do not advance the durable cursor until the caller has merged these records into local state.
-    if (out.length) pendingMeta = meta;
+    if (out.length) { pendingMeta = meta; pendingChanges = out; }
     else saveMeta(meta);
     return out;
   } finally { busy = false; }
@@ -82,11 +88,12 @@ export function acknowledgeRemoteMerge(): void {
   if (!pendingMeta) return;
   saveMeta(pendingMeta);
   pendingMeta = null;
+  pendingChanges = null;
 }
 
 /** Drop an unacknowledged in-memory page if its account signs out or changes mid-pull. */
 export function discardPendingRemoteMerge(ownerId: string): void {
-  if (pendingMeta?.uid === ownerId) pendingMeta = null;
+  if (pendingMeta?.uid === ownerId) { pendingMeta = null; pendingChanges = null; }
 }
 
 let pushing = false;
