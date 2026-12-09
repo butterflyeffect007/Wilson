@@ -84,6 +84,11 @@ export function acknowledgeRemoteMerge(): void {
   pendingMeta = null;
 }
 
+/** Drop an unacknowledged in-memory page if its account signs out or changes mid-pull. */
+export function discardPendingRemoteMerge(ownerId: string): void {
+  if (pendingMeta?.uid === ownerId) pendingMeta = null;
+}
+
 let pushing = false;
 /** Upload threads whose content changed since they were last sent, plus deletions. */
 export async function pushChanges(threads: StoredThread[]): Promise<{ saved: number } | null> {
