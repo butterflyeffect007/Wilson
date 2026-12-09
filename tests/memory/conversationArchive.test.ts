@@ -44,5 +44,5 @@ test("archive owner and thread identity are preserved independently", () => {
   const a = entry({ ownerId: "account-a", snapshotId: "a" });
   const b = entry({ ownerId: "account-b", snapshotId: "b" });
   assert.notEqual(a.ownerId, b.ownerId);
-  assert.equal(selectLatestArchiveEntries([a, b]).length, 1);
+  assert.equal(selectLatestArchiveEntries([a, b]).length, 2);
 });
