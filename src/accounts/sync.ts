@@ -7,7 +7,7 @@ import { pickMergedTitle } from "../lib/autoTitle";
 import { api } from "./api";
 import { getToken, getUser } from "./store";
 
-type Meta = { uid: string; since: number; sent: Record<string, string>; dels: string[] };
+type Meta = { uid: string; since: number; cursorId?: string; sent: Record<string, string>; dels: string[] };
 const KEY = "wilson_sync_meta";
 export type RemoteChat = { id: string; updated_at: number; srv_at: number; deleted: boolean; thread: StoredThread | null };
 
@@ -18,7 +18,17 @@ function loadMeta(uid: string): Meta {
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
 const last = (t: StoredThread) => t.messages[t.messages.length - 1];
-export const sig = (t: StoredThread) => { const l = last(t); return `${t.title}|${t.messages.length}|${l?.id ?? ""}|${l?.content.length ?? 0}`; };
+/** Full-thread change fingerprint. Detects edits to older messages as well as the latest turn. */
+export const sig = (t: StoredThread) => {
+  const source = JSON.stringify(t);
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < source.length; i++) {
+    const code = source.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x85ebca6b);
+  }
+  return source.length + ":" + (a >>> 0).toString(16) + ":" + (b >>> 0).toString(16);
+};
 export const updatedAt = (t: StoredThread) => Date.parse(last(t)?.timestamp || t.createdAt) || 0;
 const worthSyncing = (t: StoredThread) => t.messages.some((m) => m.role === "user");
 
@@ -52,10 +62,11 @@ export async function pullRemote(): Promise<RemoteChat[]> {
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
     for (let i = 0; i < 20; i++) {
-      const d = await api<{ now: number; chats: RemoteChat[]; more: boolean }>(`/acct/chats?since=${meta.since}`);
+      const params = new URLSearchParams({ cursor_at: String(meta.since || 0), cursor_id: meta.cursorId || "" });
+      const d = await api<{ now: number; chats: RemoteChat[]; more: boolean; next_cursor?: { srv_at: number; thread_id: string } | null }>("/acct/chats?" + params.toString());
       out.push(...d.chats);
       for (const c of d.chats) { if (c.thread) meta.sent[c.id] = sig(c.thread); else delete meta.sent[c.id]; }
-      meta.since = d.chats.length ? Math.max(meta.since, ...d.chats.map((c) => c.srv_at)) : Math.max(meta.since, d.now - 5000);
+      if (d.next_cursor) { meta.since = d.next_cursor.srv_at; meta.cursorId = d.next_cursor.thread_id; }
       if (!d.more) break;
     }
     saveMeta(meta); return out;
@@ -69,14 +80,15 @@ export async function pushChanges(threads: StoredThread[]): Promise<{ saved: num
   pushing = true;
   try {
     const meta = loadMeta(u.id);
-    const ups = threads.filter((t) => worthSyncing(t) && meta.sent[t.id] !== sig(t));
+    const signatures = new Map(threads.map((t) => [t.id, sig(t)]));
+    const ups = threads.filter((t) => worthSyncing(t) && meta.sent[t.id] !== signatures.get(t.id));
     const dels = meta.dels.slice();
     if (!ups.length && !dels.length) return { saved: 0 };
     let saved = 0;
     for (let i = 0; i < Math.max(ups.length, 1); i += 20) {
       const batch = ups.slice(i, i + 20);
       await api("/acct/chats", { method: "PUT", body: { upserts: batch.map((t) => ({ id: t.id, updated_at: updatedAt(t), thread: t })), deletes: i === 0 ? dels : [] } });
-      for (const t of batch) meta.sent[t.id] = sig(t);
+      for (const t of batch) meta.sent[t.id] = signatures.get(t.id)!;
       saved += batch.length;
     }
     meta.dels = meta.dels.filter((x) => !dels.includes(x));
