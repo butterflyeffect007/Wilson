@@ -49,7 +49,7 @@ import { AccountsLayer, useAccountRoute, closeLayer } from "./accounts/AccountsL
 import { CASH_APP_URL } from "./accounts/ui";
 import { api, type Flags, type Banner, type AcctUser } from "./accounts/api";
 import { getToken, getUser, subscribeAccount, updateUser, clearSession } from "./accounts/store";
-import { applyRemote, pullRemote, pushChanges, noteDeleted } from "./accounts/sync";
+import { applyRemote, pullRemote, pushChanges, noteDeleted, acknowledgeRemoteMerge } from "./accounts/sync";
 import { shareApp, syncStars, starsSeen, markStarsSeen, creditReferral } from "./lib/ref";
 import Organizer, { type OrgTab } from "./components/Organizer";
 import { detectAction, runAction, checkDue, dueNow } from "./lib/organizer";
@@ -430,7 +430,7 @@ export default function App() {
       const changes = await pullRemote();
       if (changes === null) return; // another pull is still in progress; never push against an unmerged archive
       if (changes.length) {
-        setThreads((prev) => { const next = applyRemote(prev, changes); threadsRef.current = next; return next; });
+        setThreads((prev) => { const next = applyRemote(prev, changes); threadsRef.current = next; acknowledgeRemoteMerge(); return next; });
         setSyncNote("Restoring conversation history from your account…");
         return; // merge remote history before any local upload can run
       }
