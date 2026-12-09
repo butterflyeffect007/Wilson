@@ -516,10 +516,10 @@ export default function App() {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
   }, [acctUser?.id, archiveOwnerReady, syncNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!acctUser) return;
+    if (!acctUser || archiveOwnerReady !== acctUser.id) return;
     const t = window.setTimeout(() => { void pushChanges(threadsRef.current).then((r) => { if (r !== null) setSyncNote("Chats saved to your account."); }); }, 4000);
     return () => clearTimeout(t);
-  }, [threads, acctUser]);
+  }, [threads, acctUser, archiveOwnerReady]);
   const signOut = useCallback(async (removeLocal: boolean) => {
     let deviceThreads = threadsRef.current;
     if (removeLocal) {
