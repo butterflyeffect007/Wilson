@@ -71,6 +71,7 @@ import { startScreenAwake } from "./lib/screenAwake";
 import { startCapture, stopCapture, embedSpeaker } from "./lib/voiceCapture";
 import { identify, loadProfiles, saveProfiles, renameProfile, mergeProfiles, splitLast, DEFAULT_THRESHOLD, type SpeakerProfile } from "./lib/speakerMatch";
 import { queryMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
+import { archiveRemoteConversationChanges } from "./lib/conversationArchive";
 import { analyzeProsody, classify, EMOTION_CONFIDENCE_MIN, EMOTION_GUIDANCE, EMOTION_TTS_SPEED, type EmotionTag } from "./lib/emotion";
 
 /** The URL query at page load, before ?open= / ?beta handlers strip it. */
@@ -430,9 +431,17 @@ export default function App() {
       const changes = await pullRemote();
       if (changes === null) return; // another pull is still in progress; never push against an unmerged archive
       if (changes.length) {
-        setThreads((prev) => { const next = applyRemote(prev, changes); threadsRef.current = next; acknowledgeRemoteMerge(); return next; });
-        setSyncNote("Restoring conversation history from your account…");
-        return; // merge remote history before any local upload can run
+        const ownerId = getUser()?.id;
+        if (!ownerId) return;
+        // The complete server payload must be durable in the append-only archive
+        // before the resumable cursor is acknowledged or the compact UI cache is updated.
+        await archiveRemoteConversationChanges(ownerId, changes);
+        const next = applyRemote(threadsRef.current, changes);
+        threadsRef.current = next;
+        setThreads(next);
+        acknowledgeRemoteMerge();
+        setSyncNote("Preserving and restoring conversation history from your account…");
+        return; // archive and merge remote history before any local upload can run
       }
       const r = await pushChanges(threadsRef.current);
       const mem = await pullMemoryPack();
