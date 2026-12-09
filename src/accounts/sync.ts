@@ -26,6 +26,11 @@ function loadMeta(uid: string): Meta {
 }
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
+/** True only after the complete remote conversation archive has been paged and merged. */
+export function isRemoteArchiveBackfillComplete(ownerId: string): boolean {
+  return ownerId === "device" || loadMeta(ownerId).backfillComplete === true;
+}
+
 const last = (t: StoredThread) => t.messages[t.messages.length - 1];
 /** Full-thread fingerprint; older-message edits are detected too. */
 export const sig = threadSignature;

@@ -44,6 +44,9 @@ export type OracleOpts = {
   toolsUrl?: string;
   architect: boolean;
   speakerId?: string;
+  ownerId?: string;
+  /** Main chat already performs archive recall before building the request. */
+  skipMemoryRecall?: boolean;
   image?: Blob | null;
   location?: { lat: number; lon: number };
   /** When true, skip the e2e fixture even on localhost. */
@@ -179,13 +182,14 @@ export async function runToolLoop(
     hasImage: !!opts.image,
     adapter,
   });
-  if (!picked.worker.length && !picked.oracle.length) {
+  const oracleCalls = opts.skipMemoryRecall ? picked.oracle.filter((call) => call.name !== "memory_recall") : picked.oracle;
+  if (!picked.worker.length && !oracleCalls.length) {
     return { context: "", results: [], sources: [], oracle: [], used: [], planner: picked.planner, stopped: false };
   }
   const toolsUrl = opts.toolsUrl || PROXY;
   const [worker, oracle] = await Promise.all([
     Promise.all(picked.worker.map((c) => runTool(toolsUrl, c, opts.location))),
-    runOracleTools(picked.oracle, { architect: opts.architect, speakerId: opts.speakerId, image: opts.image }),
+    runOracleTools(oracleCalls, { architect: opts.architect, speakerId: opts.speakerId, ownerId: opts.ownerId, image: opts.image }),
   ]);
   const context = `${toolContext(worker)}${oracleToolContext(oracle)}`;
   const used = [

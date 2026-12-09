@@ -70,7 +70,7 @@ import { useSpeechToText } from "./hooks/useSpeechToText";
 import { startScreenAwake } from "./lib/screenAwake";
 import { startCapture, stopCapture, embedSpeaker } from "./lib/voiceCapture";
 import { identify, loadProfiles, saveProfiles, renameProfile, mergeProfiles, splitLast, DEFAULT_THRESHOLD, type SpeakerProfile } from "./lib/speakerMatch";
-import { queryMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
+import { searchMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
 import { archiveConversationThreads, archiveConversationTombstones, archiveRemoteConversationChanges, loadConversationArchive } from "./lib/conversationArchive";
 import { analyzeProsody, classify, EMOTION_CONFIDENCE_MIN, EMOTION_GUIDANCE, EMOTION_TTS_SPEED, type EmotionTag } from "./lib/emotion";
 
@@ -700,12 +700,19 @@ export default function App() {
       let recalled: string[] = [];
       if (settings.longMemory) {
         try {
-          const hits = await Promise.race([
-            queryMemories(content, voiceCtxRef.current.id),
-            new Promise<MemoryItem[]>((r) => setTimeout(() => r([]), 3000)),
-          ]);
-          recalled = hits.map((h) => `(${h.ts.slice(0, 10)}) ${h.text}`);
-        } catch (e) { console.warn("[memory]", e); }
+          const recall = await searchMemories(content, voiceCtxRef.current.id, getUser()?.id ?? "device");
+          recalled = recall.items.map((hit) => `(${hit.ts.slice(0, 10)}) ${hit.text}`);
+          if (recall.status === "INCOMPLETE") {
+            recalled.push("[MEMORY STATUS: INCOMPLETE — some account conversations may still be syncing or a local memory source could not be read. Do not treat missing matches as proof that the user never said something.]");
+          } else if (recall.status === "FAILED") {
+            recalled.push("[MEMORY STATUS: FAILED — the conversation archive could not be searched. Do not claim that no prior memory exists.]");
+          } else if (recall.status === "NOT_FOUND") {
+            recalled.push("[MEMORY STATUS: COMPLETE SEARCH — no matching memory was found in the available conversation archive and fact index.]");
+          }
+        } catch (e) {
+          console.warn("[memory]", e);
+          recalled.push("[MEMORY STATUS: FAILED — memory retrieval failed. Do not claim that no prior memory exists.]");
+        }
       }
       if (settings.longMemory) recordUserTurn(content);
       const learned = detectLesson(content);
@@ -724,8 +731,10 @@ export default function App() {
             adapter,
             architect: !!(isAdmin || cachedIsAdmin()),
             speakerId: voiceCtxRef.current.id,
+            ownerId: getUser()?.id ?? "device",
+            skipMemoryRecall: true,
           }),
-          new Promise<{ context: string }>((r) => setTimeout(() => r({ context: "" }), 20000)),
+          new Promise<{ context: string }>((r) => setTimeout(() => r({ context: "" }), 60000)),
         ]);
         toolCtx = step.context;
       } catch (e) { console.warn("[tools]", e); }
