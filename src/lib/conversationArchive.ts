@@ -7,7 +7,7 @@
  * overwrites the earlier snapshot. Deletions are represented by tombstones.
  */
 import type { StoredThread } from "../memory/LocalMemory";
-import { threadSignature } from "./threadSignature";
+import { threadSignature } from "./threadSignature.ts";
 
 const DB_NAME = "wilson_conversation_archive";
 const DB_VERSION = 1;
