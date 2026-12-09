@@ -7,13 +7,20 @@ import { pickMergedTitle } from "../lib/autoTitle";
 import { api } from "./api";
 import { getToken, getUser } from "./store";
 
-type Meta = { uid: string; since: number; cursorId?: string; sent: Record<string, string>; dels: string[] };
+type Meta = { uid: string; since: number; cursorId?: string; cursorVersion?: number; sent: Record<string, string>; dels: string[] };
 const KEY = "wilson_sync_meta";
 export type RemoteChat = { id: string; updated_at: number; srv_at: number; deleted: boolean; thread: StoredThread | null };
 
 function loadMeta(uid: string): Meta {
-  try { const m = JSON.parse(localStorage.getItem(KEY) || "null") as Meta | null; if (m && m.uid === uid) return m; } catch { /* ignore */ }
-  return { uid, since: 0, sent: {}, dels: [] };
+  try {
+    const m = JSON.parse(localStorage.getItem(KEY) || "null") as Meta | null;
+    if (m && m.uid === uid) {
+      // One-time full backfill: the old timestamp-only cursor could skip records sharing a timestamp.
+      if (m.cursorVersion !== 1) return { ...m, since: 0, cursorId: "", cursorVersion: 1 };
+      return m;
+    }
+  } catch { /* ignore */ }
+  return { uid, since: 0, cursorId: "", cursorVersion: 1, sent: {}, dels: [] };
 }
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
@@ -56,8 +63,8 @@ export function applyRemote(prev: StoredThread[], changes: RemoteChat[]): Stored
 
 let busy = false;
 /** Fetch everything that changed on the server since the last pull. */
-export async function pullRemote(): Promise<RemoteChat[]> {
-  const u = getUser(); if (!u || !getToken() || busy) return [];
+export async function pullRemote(): Promise<RemoteChat[] | null> {
+  const u = getUser(); if (!u || !getToken() || busy) return null;
   busy = true;
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
