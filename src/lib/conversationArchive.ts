@@ -152,7 +152,7 @@ export async function archiveConversationTombstones(
         const latest = latestByThread(all.result as ConversationArchiveEntry[]);
         const now = new Date().toISOString();
         for (const threadId of new Set(threadIds)) {
-          const key = ownerId + "\\u0000" + threadId;
+          const key = ownerId + "\u0000" + threadId;
           const previous = latest.get(key);
           if (previous?.kind === "tombstone") continue;
           const revision = (previous?.revision || 0) + 1;
