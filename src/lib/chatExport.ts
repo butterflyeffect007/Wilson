@@ -15,6 +15,7 @@ import { loadLessons } from "../core/wilson/WilsonLearning";
 import { loadQuietMemory } from "./quietMemory";
 import { loadStateOfYou } from "./stateOfYou";
 import { listMemories } from "./longMemory";
+import { getUser } from "../accounts/store";
 
 export const CHAT_EXPORT_VERSION = 1;
 
@@ -39,7 +40,7 @@ const iso = (v: unknown): string => {
   return "";
 };
 
-export async function buildChatExport(threads: StoredThread[] = loadThreads()): Promise<ChatExport> {
+export async function buildChatExport(threads: StoredThread[] = loadThreads(getUser()?.id ?? undefined)): Promise<ChatExport> {
   const out: ExportThread[] = threads.map((t) => ({
     id: t.id,
     title: t.title,

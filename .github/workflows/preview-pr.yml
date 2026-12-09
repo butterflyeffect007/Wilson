@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Fetch authentic Wilson Orb fluid asset
         run: |
@@ -40,6 +40,9 @@ jobs:
 
       - name: Install
         run: npm install
+
+      - name: Test conversation preservation
+        run: node --experimental-strip-types --test tests/memory/threadSignature.test.ts tests/memory/conversationArchive.test.ts tests/memory/localMemoryScope.test.ts
 
       - name: Build
         run: npm run build

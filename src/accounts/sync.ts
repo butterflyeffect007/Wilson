@@ -6,19 +6,29 @@ import type { StoredThread, StoredMessage } from "../memory/LocalMemory";
 import { pickMergedTitle } from "../lib/autoTitle";
 import { api } from "./api";
 import { getToken, getUser } from "./store";
+import { threadSignature } from "../lib/threadSignature";
 
-type Meta = { uid: string; since: number; sent: Record<string, string>; dels: string[] };
+type Meta = { uid: string; since: number; cursorId?: string; cursorVersion?: number; backfillComplete?: boolean; sent: Record<string, string>; dels: string[] };
 const KEY = "wilson_sync_meta";
 export type RemoteChat = { id: string; updated_at: number; srv_at: number; deleted: boolean; thread: StoredThread | null };
 
 function loadMeta(uid: string): Meta {
-  try { const m = JSON.parse(localStorage.getItem(KEY) || "null") as Meta | null; if (m && m.uid === uid) return m; } catch { /* ignore */ }
-  return { uid, since: 0, sent: {}, dels: [] };
+  try {
+    const m = JSON.parse(localStorage.getItem(KEY) || "null") as Meta | null;
+    if (m && m.uid === uid) {
+      // One-time full backfill: the old timestamp-only cursor could skip records sharing a timestamp.
+      if (m.cursorVersion !== 1) return { ...m, since: 0, cursorId: "", cursorVersion: 1, backfillComplete: false };
+      if (m.backfillComplete === undefined) m.backfillComplete = false;
+      return m;
+    }
+  } catch { /* ignore */ }
+  return { uid, since: 0, cursorId: "", cursorVersion: 1, backfillComplete: false, sent: {}, dels: [] };
 }
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
 const last = (t: StoredThread) => t.messages[t.messages.length - 1];
-export const sig = (t: StoredThread) => { const l = last(t); return `${t.title}|${t.messages.length}|${l?.id ?? ""}|${l?.content.length ?? 0}`; };
+/** Full-thread fingerprint; older-message edits are detected too. */
+export const sig = threadSignature;
 export const updatedAt = (t: StoredThread) => Date.parse(last(t)?.timestamp || t.createdAt) || 0;
 const worthSyncing = (t: StoredThread) => t.messages.some((m) => m.role === "user");
 
@@ -45,38 +55,65 @@ export function applyRemote(prev: StoredThread[], changes: RemoteChat[]): Stored
 }
 
 let busy = false;
-/** Fetch everything that changed on the server since the last pull. */
-export async function pullRemote(): Promise<RemoteChat[]> {
-  const u = getUser(); if (!u || !getToken() || busy) return [];
+let pendingMeta: Meta | null = null;
+let pendingChanges: RemoteChat[] | null = null;
+/** Fetch everything that changed on the server since the last acknowledged merge. */
+export async function pullRemote(): Promise<RemoteChat[] | null> {
+  const u = getUser(); if (!u || !getToken() || busy) return null;
+  if (pendingMeta) {
+    if (pendingMeta.uid === u.id && pendingChanges) return pendingChanges;
+    pendingMeta = null;
+    pendingChanges = null;
+  }
   busy = true;
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
     for (let i = 0; i < 20; i++) {
-      const d = await api<{ now: number; chats: RemoteChat[]; more: boolean }>(`/acct/chats?since=${meta.since}`);
+      const params = new URLSearchParams({ cursor_at: String(meta.since || 0), cursor_id: meta.cursorId || "" });
+      const d = await api<{ now: number; chats: RemoteChat[]; more: boolean; next_cursor?: { srv_at: number; thread_id: string } | null }>("/acct/chats?" + params.toString());
       out.push(...d.chats);
       for (const c of d.chats) { if (c.thread) meta.sent[c.id] = sig(c.thread); else delete meta.sent[c.id]; }
-      meta.since = d.chats.length ? Math.max(meta.since, ...d.chats.map((c) => c.srv_at)) : Math.max(meta.since, d.now - 5000);
-      if (!d.more) break;
+      if (d.next_cursor) { meta.since = d.next_cursor.srv_at; meta.cursorId = d.next_cursor.thread_id; }
+      if (!d.more) { meta.backfillComplete = true; break; }
     }
-    saveMeta(meta); return out;
+    // Do not advance the durable cursor until the caller has merged these records into local state.
+    if (out.length) { pendingMeta = meta; pendingChanges = out; }
+    else saveMeta(meta);
+    return out;
   } finally { busy = false; }
+}
+
+/** Commit a staged cursor only after the fetched archive records have been merged locally. */
+export function acknowledgeRemoteMerge(): void {
+  if (!pendingMeta) return;
+  saveMeta(pendingMeta);
+  pendingMeta = null;
+  pendingChanges = null;
+}
+
+/** Drop an unacknowledged in-memory page if its account signs out or changes mid-pull. */
+export function discardPendingRemoteMerge(ownerId: string): void {
+  if (pendingMeta?.uid === ownerId) { pendingMeta = null; pendingChanges = null; }
 }
 
 let pushing = false;
 /** Upload threads whose content changed since they were last sent, plus deletions. */
 export async function pushChanges(threads: StoredThread[]): Promise<{ saved: number } | null> {
-  const u = getUser(); if (!u || !getToken() || pushing) return null;
+  const u = getUser(); if (!u || !getToken() || pushing || busy || pendingMeta) return null;
   pushing = true;
   try {
     const meta = loadMeta(u.id);
-    const ups = threads.filter((t) => worthSyncing(t) && meta.sent[t.id] !== sig(t));
+    // Never upload local snapshots until the complete remote archive has been paged in and merged.
+    if (!meta.backfillComplete) return null;
+    const signatures = new Map(threads.map((t) => [t.id, sig(t)]));
+    const ups = threads.filter((t) => worthSyncing(t) && meta.sent[t.id] !== signatures.get(t.id));
     const dels = meta.dels.slice();
     if (!ups.length && !dels.length) return { saved: 0 };
     let saved = 0;
     for (let i = 0; i < Math.max(ups.length, 1); i += 20) {
       const batch = ups.slice(i, i + 20);
       await api("/acct/chats", { method: "PUT", body: { upserts: batch.map((t) => ({ id: t.id, updated_at: updatedAt(t), thread: t })), deletes: i === 0 ? dels : [] } });
-      for (const t of batch) meta.sent[t.id] = sig(t);
+      for (const t of batch) meta.sent[t.id] = signatures.get(t.id)!;
       saved += batch.length;
     }
     meta.dels = meta.dels.filter((x) => !dels.includes(x));
