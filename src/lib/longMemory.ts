@@ -11,10 +11,17 @@ export interface MemoryItem {
   emotion: string | null;
   ts: string;
   vec: number[];
+  score?: number;
+  source?: "fact" | "conversation";
+  threadId?: string;
+  threadTitle?: string;
 }
 
 import { isIOS } from "./ortSetup";
 import { getPuckState } from "./puckVoice";
+import { loadConversationArchive } from "./conversationArchive";
+import { searchArchivedThreads } from "./archiveRecall";
+import { isRemoteArchiveBackfillComplete } from "../accounts/sync";
 
 const MODEL = "Xenova/all-MiniLM-L6-v2";
 const DB = "wilson_memory", STORE = "items";
@@ -59,13 +66,16 @@ function tokens(s: string): string[] {
   return s.toLowerCase().split(/[^a-z0-9']+/i).filter((w) => w.length > 2 && !STOP.has(w));
 }
 
-/** Keyword + recency rank — works on iPhone without loading the embedding model. */
-export function rankMemoriesText(items: { id: string; text: string; speakerId: string; emotion: string | null; ts: string }[], q: string, speakerId: string, k = 4): typeof items {
+/** Keyword + recency rank — returns every relevant fact, not an arbitrary top-k. */
+export function rankMemoriesText(items: MemoryItem[], q: string, speakerId: string): MemoryItem[] {
   const qt = tokens(q);
   if (!qt.length) {
-    return items.filter((m) => speakerMatch(m.speakerId, speakerId)).sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, k);
+    return items
+      .filter((m) => speakerMatch(m.speakerId, speakerId))
+      .sort((a, b) => b.ts.localeCompare(a.ts))
+      .map((m) => ({ ...m, score: 0.08 }));
   }
-  const scored = items
+  return items
     .filter((m) => speakerMatch(m.speakerId, speakerId))
     .map((m) => {
       const mt = new Set(tokens(m.text));
@@ -77,9 +87,7 @@ export function rankMemoriesText(items: { id: string; text: string; speakerId: s
     })
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)
-    .slice(0, k)
-    .map((x) => x.m);
-  return scored;
+    .map(({ m, s }) => ({ ...m, score: s }));
 }
 
 function extractorReady(): boolean {
@@ -153,13 +161,12 @@ export async function upsertMemory(text: string, speakerId: string, emotion: str
 
 const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * (b[i] ?? 0), 0);
 
-/** Top-k for this speaker (vectors are normalized, so dot = cosine). */
-export function rankMemories(items: MemoryItem[], q: number[], speakerId: string, k = 4, min = 0.3): MemoryItem[] {
+/** Relevance-ranked vector recall; result count is governed by context budget, not top-k. */
+export function rankMemories(items: MemoryItem[], q: number[], speakerId: string, min = 0.3): MemoryItem[] {
   return items
-    .filter((m) => speakerMatch(m.speakerId, speakerId))
+    .filter((m) => speakerMatch(m.speakerId, speakerId) && Array.isArray(m.vec) && m.vec.length > 0)
     .map((m) => ({ m, sim: dot(m.vec, q) }))
     .filter((x) => x.sim >= min)
-    // ranked: relevance first, gently boosted by recency (30-day half-life) and emotional weight
     .map(({ m, sim }) => {
       const days = Math.max(0, (Date.now() - Date.parse(m.ts)) / 86400000);
       const recency = Math.pow(0.5, days / 30);
@@ -167,30 +174,122 @@ export function rankMemories(items: MemoryItem[], q: number[], speakerId: string
       return { m, s: sim + 0.08 * recency + feeling };
     })
     .sort((a, b) => b.s - a.s)
-    .slice(0, k)
-    .map((x) => x.m);
+    .map(({ m, s }) => ({ ...m, score: s }));
 }
 
-export async function queryMemories(text: string, speakerId: string, k = 4): Promise<MemoryItem[]> {
+export type MemoryRetrievalStatus = "FOUND" | "NOT_FOUND" | "INCOMPLETE" | "FAILED";
+export interface MemoryRetrievalResult {
+  items: MemoryItem[];
+  status: MemoryRetrievalStatus;
+  sources: string[];
+  archiveThreadsSearched: number;
+  backfillComplete: boolean;
+  error?: string;
+}
+
+const MEMORY_CONTEXT_BUDGET = 24_000;
+
+/** Search extracted facts and the complete owner-scoped conversation archive. */
+export async function searchMemories(
+  text: string,
+  speakerId: string,
+  ownerId = "device",
+): Promise<MemoryRetrievalResult> {
   const facts = loadTextFacts();
   let idb: MemoryItem[] = [];
-  try { idb = await listMemories(); } catch { /* private mode / idb blocked */ }
+  let factStoreFailed = false;
+  try { idb = await listMemories(); } catch { factStoreFailed = true; }
+
   const byId = new Map<string, MemoryItem>();
   for (const f of facts) byId.set(f.id, { ...f, vec: [] });
   for (const m of idb) byId.set(m.id, { ...byId.get(m.id), ...m, text: m.text || byId.get(m.id)?.text || "" });
   const items = [...byId.values()];
-  const textHits = rankMemoriesText(items, text, speakerId, k) as MemoryItem[];
-  // On iPhone, don't start the embedding model mid-send (it fights Puck). Use it only if already loaded.
-  if (!extractorReady()) return textHits;
+
+  const factHits = new Map<string, MemoryItem>();
+  for (const hit of rankMemoriesText(items, text, speakerId)) {
+    factHits.set(hit.id, { ...hit, source: "fact" });
+  }
+
+  // iPhone does not start a new embedding model mid-send; use vectors only when already loaded.
+  if (extractorReady()) {
+    try {
+      const queryVector = await embedText(text);
+      const withVec = rankMemories(items, queryVector, speakerId);
+      for (const hit of withVec) {
+        const previous = factHits.get(hit.id);
+        if (!previous || (hit.score ?? 0) > (previous.score ?? 0)) {
+          factHits.set(hit.id, { ...previous, ...hit, source: "fact" });
+        }
+      }
+    } catch { /* keyword retrieval remains available */ }
+  }
+
+  let archiveReady = false;
+  let archiveThreadsSearched = 0;
+  let archiveError: string | undefined;
+  const archiveHits: MemoryItem[] = [];
   try {
-    const q = await embedText(text);
-    const withVec = items.filter((m) => Array.isArray(m.vec) && m.vec.length);
-    if (withVec.length) {
-      const ranked = rankMemories(withVec, q, speakerId, k);
-      if (ranked.length) return ranked;
+    const archive = await loadConversationArchive(ownerId);
+    archiveReady = true;
+    archiveThreadsSearched = archive.threads.length;
+    for (const hit of searchArchivedThreads(archive.threads, text, MEMORY_CONTEXT_BUDGET)) {
+      archiveHits.push({
+        id: hit.id,
+        text: hit.text,
+        speakerId: "default",
+        emotion: null,
+        ts: hit.ts,
+        vec: [],
+        score: hit.score,
+        source: "conversation",
+        threadId: hit.threadId,
+        threadTitle: hit.threadTitle,
+      });
     }
-  } catch { /* keep text hits */ }
-  return textHits;
+  } catch (error) {
+    archiveError = error instanceof Error ? error.message : String(error);
+  }
+
+  const combined = [...factHits.values(), ...archiveHits];
+  combined.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.ts.localeCompare(a.ts));
+
+  const selected: MemoryItem[] = [];
+  let usedChars = 0;
+  for (const item of combined) {
+    const remaining = MEMORY_CONTEXT_BUDGET - usedChars;
+    if (remaining <= 0) break;
+    if (item.text.length > remaining) {
+      if (remaining < 240) continue;
+      selected.push({ ...item, text: item.text.slice(0, remaining - 28) + "\n[excerpt shortened for context]" });
+      break;
+    }
+    selected.push(item);
+    usedChars += item.text.length;
+  }
+
+  const backfillComplete = isRemoteArchiveBackfillComplete(ownerId);
+  const sources = [
+    ...(facts.length || idb.length ? ["fact-index"] : []),
+    ...(archiveReady ? ["conversation-archive"] : []),
+  ];
+  let status: MemoryRetrievalStatus;
+  if (!archiveReady && !selected.length) status = "FAILED";
+  else if (!archiveReady || !backfillComplete || factStoreFailed) status = "INCOMPLETE";
+  else status = selected.length ? "FOUND" : "NOT_FOUND";
+
+  return {
+    items: selected,
+    status,
+    sources,
+    archiveThreadsSearched,
+    backfillComplete,
+    ...(archiveError ? { error: archiveError } : {}),
+  };
+}
+
+/** Compatibility wrapper; no default top-four limit. */
+export async function queryMemories(text: string, speakerId: string, ownerId = "device"): Promise<MemoryItem[]> {
+  return (await searchMemories(text, speakerId, ownerId)).items;
 }
 
 export function summarizeExchange(user: string, reply: string, who: string): string {
