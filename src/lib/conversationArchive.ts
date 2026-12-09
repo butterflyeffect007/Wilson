@@ -64,10 +64,11 @@ function openArchive(): Promise<IDBDatabase> {
 function latestByThread(entries: ConversationArchiveEntry[]): Map<string, ConversationArchiveEntry> {
   const latest = new Map<string, ConversationArchiveEntry>();
   for (const entry of entries) {
-    const previous = latest.get(entry.threadId);
+    const key = entry.ownerId + "\u0000" + entry.threadId;
+    const previous = latest.get(key);
     if (!previous || entry.revision > previous.revision ||
       (entry.revision === previous.revision && entry.capturedAt > previous.capturedAt)) {
-      latest.set(entry.threadId, entry);
+      latest.set(key, entry);
     }
   }
   return latest;
@@ -108,7 +109,8 @@ export async function archiveConversationThreads(
         const now = new Date().toISOString();
         for (const thread of threads) {
           const signature = threadSignature(thread);
-          const previous = latest.get(thread.id);
+          const key = ownerId + "\u0000" + thread.id;
+          const previous = latest.get(key);
           if (previous?.kind === "thread" && previous.signature === signature) continue;
           const revision = (previous?.revision || 0) + 1;
           const entry: ConversationArchiveEntry = {
@@ -117,7 +119,7 @@ export async function archiveConversationThreads(
             signature, kind: "thread", source, thread: structuredClone(thread),
           };
           store.put(entry);
-          latest.set(thread.id, entry);
+          latest.set(key, entry);
           added++;
         }
       };
@@ -148,8 +150,9 @@ export async function archiveRemoteConversationChanges(
         const latest = latestByThread(all.result as ConversationArchiveEntry[]);
         const now = new Date().toISOString();
         for (const change of changes) {
-          const previous = latest.get(change.id);
-          if (change.deleted || !change.thread) {
+          const key = ownerId + "\u0000" + change.id;
+          const previous = latest.get(key);
+          if (change.deleted) {
             if (previous?.kind === "tombstone") continue;
             const signature = "deleted";
             const revision = (previous?.revision || 0) + 1;
@@ -158,13 +161,14 @@ export async function archiveRemoteConversationChanges(
               ownerId, threadId: change.id, revision, capturedAt: now,
               signature, kind: "tombstone", source: "remote-delete",
             } satisfies ConversationArchiveEntry);
-            latest.set(change.id, {
+            latest.set(key, {
               snapshotId: "", ownerId, threadId: change.id, revision, capturedAt: now,
               signature, kind: "tombstone", source: "remote-delete",
             });
             added++;
             continue;
           }
+          if (!change.thread) continue;
           const signature = threadSignature(change.thread);
           if (previous?.kind === "thread" && previous.signature === signature) continue;
           const revision = (previous?.revision || 0) + 1;
@@ -174,7 +178,7 @@ export async function archiveRemoteConversationChanges(
             signature, kind: "thread", source: "account-sync", thread: structuredClone(change.thread),
           };
           store.put(entry);
-          latest.set(change.id, entry);
+          latest.set(key, entry);
           added++;
         }
       };
