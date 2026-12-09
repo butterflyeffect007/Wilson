@@ -6,6 +6,7 @@ import type { StoredThread, StoredMessage } from "../memory/LocalMemory";
 import { pickMergedTitle } from "../lib/autoTitle";
 import { api } from "./api";
 import { getToken, getUser } from "./store";
+import { threadSignature } from "../lib/threadSignature";
 
 type Meta = { uid: string; since: number; cursorId?: string; cursorVersion?: number; sent: Record<string, string>; dels: string[] };
 const KEY = "wilson_sync_meta";
@@ -25,17 +26,8 @@ function loadMeta(uid: string): Meta {
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
 const last = (t: StoredThread) => t.messages[t.messages.length - 1];
-/** Full-thread change fingerprint. Detects edits to older messages as well as the latest turn. */
-export const sig = (t: StoredThread) => {
-  const source = JSON.stringify(t);
-  let a = 0x811c9dc5, b = 0x9e3779b9;
-  for (let i = 0; i < source.length; i++) {
-    const code = source.charCodeAt(i);
-    a = Math.imul(a ^ code, 0x01000193);
-    b = Math.imul(b ^ code, 0x85ebca6b);
-  }
-  return source.length + ":" + (a >>> 0).toString(16) + ":" + (b >>> 0).toString(16);
-};
+/** Full-thread fingerprint; older-message edits are detected too. */
+export const sig = threadSignature;
 export const updatedAt = (t: StoredThread) => Date.parse(last(t)?.timestamp || t.createdAt) || 0;
 const worthSyncing = (t: StoredThread) => t.messages.some((m) => m.role === "user");
 
