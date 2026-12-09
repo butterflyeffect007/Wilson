@@ -8,7 +8,7 @@ import { api } from "./api";
 import { getToken, getUser } from "./store";
 import { threadSignature } from "../lib/threadSignature";
 
-type Meta = { uid: string; since: number; cursorId?: string; cursorVersion?: number; sent: Record<string, string>; dels: string[] };
+type Meta = { uid: string; since: number; cursorId?: string; cursorVersion?: number; backfillComplete?: boolean; sent: Record<string, string>; dels: string[] };
 const KEY = "wilson_sync_meta";
 export type RemoteChat = { id: string; updated_at: number; srv_at: number; deleted: boolean; thread: StoredThread | null };
 
@@ -17,11 +17,12 @@ function loadMeta(uid: string): Meta {
     const m = JSON.parse(localStorage.getItem(KEY) || "null") as Meta | null;
     if (m && m.uid === uid) {
       // One-time full backfill: the old timestamp-only cursor could skip records sharing a timestamp.
-      if (m.cursorVersion !== 1) return { ...m, since: 0, cursorId: "", cursorVersion: 1 };
+      if (m.cursorVersion !== 1) return { ...m, since: 0, cursorId: "", cursorVersion: 1, backfillComplete: false };
+      if (m.backfillComplete === undefined) m.backfillComplete = false;
       return m;
     }
   } catch { /* ignore */ }
-  return { uid, since: 0, cursorId: "", cursorVersion: 1, sent: {}, dels: [] };
+  return { uid, since: 0, cursorId: "", cursorVersion: 1, backfillComplete: false, sent: {}, dels: [] };
 }
 function saveMeta(m: Meta) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } }
 
@@ -66,7 +67,7 @@ export async function pullRemote(): Promise<RemoteChat[] | null> {
       out.push(...d.chats);
       for (const c of d.chats) { if (c.thread) meta.sent[c.id] = sig(c.thread); else delete meta.sent[c.id]; }
       if (d.next_cursor) { meta.since = d.next_cursor.srv_at; meta.cursorId = d.next_cursor.thread_id; }
-      if (!d.more) break;
+      if (!d.more) { meta.backfillComplete = true; break; }
     }
     saveMeta(meta); return out;
   } finally { busy = false; }
@@ -75,10 +76,12 @@ export async function pullRemote(): Promise<RemoteChat[] | null> {
 let pushing = false;
 /** Upload threads whose content changed since they were last sent, plus deletions. */
 export async function pushChanges(threads: StoredThread[]): Promise<{ saved: number } | null> {
-  const u = getUser(); if (!u || !getToken() || pushing) return null;
+  const u = getUser(); if (!u || !getToken() || pushing || busy) return null;
   pushing = true;
   try {
     const meta = loadMeta(u.id);
+    // Never upload local snapshots until the complete remote archive has been paged in and merged.
+    if (!meta.backfillComplete) return null;
     const signatures = new Map(threads.map((t) => [t.id, sig(t)]));
     const ups = threads.filter((t) => worthSyncing(t) && meta.sent[t.id] !== signatures.get(t.id));
     const dels = meta.dels.slice();
