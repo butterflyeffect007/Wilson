@@ -521,21 +521,41 @@ export default function App() {
     return () => clearTimeout(t);
   }, [threads, acctUser, archiveOwnerReady]);
   const signOut = useCallback(async (removeLocal: boolean) => {
-    let deviceThreads = threadsRef.current;
-    if (removeLocal) {
-      // Remove only chats that are safely in the account; anything never synced stays on this device.
-      let sent: Record<string, string> = {};
-      try { sent = (JSON.parse(localStorage.getItem("wilson_sync_meta") || "null")?.sent) || {}; } catch { /* ignore */ }
-      deviceThreads = threadsRef.current.filter((t) => !sent[t.id]);
-      threadsRef.current = deviceThreads;
-      setThreads(deviceThreads);
-      setActiveId(null);
-    } else {
-      await pushChanges(threadsRef.current).catch(() => null);
+    const accountThreads = threadsRef.current;
+    let sent: Record<string, string> = {};
+    try { sent = (JSON.parse(localStorage.getItem("wilson_sync_meta") || "null")?.sent) || {}; } catch { /* ignore */ }
+    if (!removeLocal) {
+      await pushChanges(accountThreads).catch(() => null);
       await pushMemoryPack().catch(() => null);
     }
-    // Preserve the sign-out choice in the device-only namespace. A later account
-    // never reads this cache; it sees only its own account-scoped conversations.
+
+    // Merge rather than replace: preserve older device-only history and any earlier
+    // sign-out copy. Account-scoped caches remain separate from the next signed-in user.
+    const deviceArchive = await loadConversationArchive("device").catch(() => null);
+    const deviceBase = deviceArchive
+      ? applyRemote(loadThreads(), [
+          ...deviceArchive.threads.map((thread) => ({ id: thread.id, thread, updated_at: 0, srv_at: 0, deleted: false })),
+          ...deviceArchive.tombstones.map((entry) => ({
+            id: entry.threadId, thread: null, updated_at: 0,
+            srv_at: Date.parse(entry.capturedAt) || 0, deleted: true,
+          })),
+        ])
+      : loadThreads();
+    const accountThreadsToKeep = removeLocal ? accountThreads.filter((thread) => !sent[thread.id]) : accountThreads;
+    const deviceThreads = applyRemote(deviceBase, accountThreadsToKeep.map((thread) => ({
+      id: thread.id, thread, updated_at: 0, srv_at: 0, deleted: false,
+    })));
+
+    if (removeLocal) {
+      // Hide locally cached copies already safely stored in the account, while keeping their
+      // historical snapshots in IndexedDB for audit/recovery.
+      const removedIds = Object.keys(sent).filter((id) => !accountThreadsToKeep.some((thread) => thread.id === id));
+      await archiveRemoteConversationChanges("device", removedIds.map((id) => ({
+        id, thread: null, deleted: true,
+      }))).catch(() => null);
+      setActiveId(null);
+    }
+
     saveThreads(deviceThreads);
     await archiveConversationThreads("device", deviceThreads, "device").catch(() => null);
     const tok = getToken();
