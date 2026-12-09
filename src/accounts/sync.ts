@@ -55,9 +55,10 @@ export function applyRemote(prev: StoredThread[], changes: RemoteChat[]): Stored
 }
 
 let busy = false;
-/** Fetch everything that changed on the server since the last pull. */
+let pendingMeta: Meta | null = null;
+/** Fetch everything that changed on the server since the last acknowledged merge. */
 export async function pullRemote(): Promise<RemoteChat[] | null> {
-  const u = getUser(); if (!u || !getToken() || busy) return null;
+  const u = getUser(); if (!u || !getToken() || busy || pendingMeta) return null;
   busy = true;
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
@@ -69,14 +70,24 @@ export async function pullRemote(): Promise<RemoteChat[] | null> {
       if (d.next_cursor) { meta.since = d.next_cursor.srv_at; meta.cursorId = d.next_cursor.thread_id; }
       if (!d.more) { meta.backfillComplete = true; break; }
     }
-    saveMeta(meta); return out;
+    // Do not advance the durable cursor until the caller has merged these records into local state.
+    if (out.length) pendingMeta = meta;
+    else saveMeta(meta);
+    return out;
   } finally { busy = false; }
+}
+
+/** Commit a staged cursor only after the fetched archive records have been merged locally. */
+export function acknowledgeRemoteMerge(): void {
+  if (!pendingMeta) return;
+  saveMeta(pendingMeta);
+  pendingMeta = null;
 }
 
 let pushing = false;
 /** Upload threads whose content changed since they were last sent, plus deletions. */
 export async function pushChanges(threads: StoredThread[]): Promise<{ saved: number } | null> {
-  const u = getUser(); if (!u || !getToken() || pushing || busy) return null;
+  const u = getUser(); if (!u || !getToken() || pushing || busy || pendingMeta) return null;
   pushing = true;
   try {
     const meta = loadMeta(u.id);
