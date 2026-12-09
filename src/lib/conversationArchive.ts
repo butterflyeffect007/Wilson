@@ -13,7 +13,7 @@ const DB_NAME = "wilson_conversation_archive";
 const DB_VERSION = 1;
 const STORE = "snapshots";
 
-export type ArchiveSource = "device" | "account-sync" | "local-edit" | "remote-delete";
+export type ArchiveSource = "device" | "account-sync" | "local-edit" | "local-delete" | "remote-delete";
 
 export interface ConversationArchiveEntry {
   snapshotId: string;
@@ -127,6 +127,50 @@ export async function archiveConversationThreads(
       tx.oncomplete = () => resolve(added);
       tx.onerror = () => reject(tx.error || new Error("Could not write conversation archive"));
       tx.onabort = () => reject(tx.error || new Error("Conversation archive write was aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Record explicit user deletions without erasing any earlier conversation revisions. */
+export async function archiveConversationTombstones(
+  ownerId: string,
+  threadIds: string[],
+  source: ArchiveSource = "local-delete",
+): Promise<number> {
+  if (!ownerId) throw new Error("An archive owner is required");
+  if (!threadIds.length) return 0;
+  const db = await openArchive();
+  try {
+    return await new Promise<number>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const all = store.index("ownerId").getAll(IDBKeyRange.only(ownerId));
+      let added = 0;
+      all.onsuccess = () => {
+        const latest = latestByThread(all.result as ConversationArchiveEntry[]);
+        const now = new Date().toISOString();
+        for (const threadId of new Set(threadIds)) {
+          const key = ownerId + "\\u0000" + threadId;
+          const previous = latest.get(key);
+          if (previous?.kind === "tombstone") continue;
+          const revision = (previous?.revision || 0) + 1;
+          const signature = "deleted";
+          const entry: ConversationArchiveEntry = {
+            snapshotId: makeSnapshotId(ownerId, threadId, revision, signature),
+            ownerId, threadId, revision, capturedAt: now,
+            signature, kind: "tombstone", source,
+          };
+          store.put(entry);
+          latest.set(key, entry);
+          added++;
+        }
+      };
+      all.onerror = () => reject(all.error || new Error("Could not inspect conversation archive"));
+      tx.oncomplete = () => resolve(added);
+      tx.onerror = () => reject(tx.error || new Error("Could not record conversation tombstones"));
+      tx.onabort = () => reject(tx.error || new Error("Conversation tombstone write was aborted"));
     });
   } finally {
     db.close();
