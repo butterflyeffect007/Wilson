@@ -732,6 +732,7 @@ export default function App() {
             architect: !!(isAdmin || cachedIsAdmin()),
             speakerId: voiceCtxRef.current.id,
             ownerId: getUser()?.id ?? "device",
+            skipMemoryRecall: true,
           }),
           new Promise<{ context: string }>((r) => setTimeout(() => r({ context: "" }), 60000)),
         ]);
