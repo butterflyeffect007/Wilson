@@ -3,7 +3,7 @@
  * Sunflower (mesh) lane, and on-device vision. Worker tools (Brave, news/gdelt)
  * stay on the existing regex + runTool path — keys never leave the worker.
  */
-import { queryMemories, upsertMemory } from "../lib/longMemory";
+import { searchMemories, upsertMemory } from "../lib/longMemory";
 import { cachedIsAdmin } from "../lib/admin";
 import { isE2EArchitect } from "../terminal/access";
 import { runMoneyHunt } from "../jobs/api";
@@ -33,6 +33,7 @@ export type OracleToolResult = {
 export type OracleToolOpts = {
   architect: boolean;
   speakerId?: string;
+  ownerId?: string;
   image?: Blob | null;
 };
 
@@ -157,11 +158,19 @@ export async function runOracleTools(calls: OracleToolCall[], opts: OracleToolOp
   for (const c of rest) {
     if (c.name === "memory_recall") {
       try {
-        const hits = await queryMemories(c.query || "what we have talked about", speakerId, 6);
-        if (!hits.length) {
-          out.push({ name: "memory_recall", ok: true, text: "Nothing in local memory matched that." });
+        const recall = await searchMemories(c.query || "what we have talked about", speakerId, opts.ownerId ?? "device");
+        if (!recall.items.length) {
+          if (recall.status === "NOT_FOUND") {
+            out.push({ name: "memory_recall", ok: true, text: "The available conversation archive and fact index were searched completely; nothing matched." });
+          } else {
+            out.push({ name: "memory_recall", ok: false, text: "Memory search is " + recall.status.toLowerCase() + ". The archive may still be syncing or unavailable, so this is not evidence that the conversation never happened." });
+          }
         } else {
-          out.push({ name: "memory_recall", ok: true, text: hits.map((h) => `• ${h.text}`).join("\n") });
+          const body = recall.items.map((hit) => `• ${hit.text}`).join("\n");
+          const note = recall.status === "INCOMPLETE"
+            ? "\n\nMemory search is incomplete; some account conversations may still be syncing. Do not treat this result as exhaustive."
+            : "";
+          out.push({ name: "memory_recall", ok: true, text: body + note });
         }
       } catch (e) {
         out.push({ name: "memory_recall", ok: false, text: e instanceof Error ? e.message : String(e) });
