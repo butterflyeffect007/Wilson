@@ -71,7 +71,7 @@ import { startScreenAwake } from "./lib/screenAwake";
 import { startCapture, stopCapture, embedSpeaker } from "./lib/voiceCapture";
 import { identify, loadProfiles, saveProfiles, renameProfile, mergeProfiles, splitLast, DEFAULT_THRESHOLD, type SpeakerProfile } from "./lib/speakerMatch";
 import { queryMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
-import { archiveConversationThreads, archiveRemoteConversationChanges, loadConversationArchive } from "./lib/conversationArchive";
+import { archiveConversationThreads, archiveConversationTombstones, archiveRemoteConversationChanges, loadConversationArchive } from "./lib/conversationArchive";
 import { analyzeProsody, classify, EMOTION_CONFIDENCE_MIN, EMOTION_GUIDANCE, EMOTION_TTS_SPEED, type EmotionTag } from "./lib/emotion";
 
 /** The URL query at page load, before ?open= / ?beta handlers strip it. */
@@ -632,6 +632,9 @@ export default function App() {
   const deleteThread = useCallback((id: string) => {
     if (!window.confirm("Delete this thread?")) return;
     noteDeleted(id);
+    const archiveOwner = acctUser?.id ?? "device";
+    void archiveConversationTombstones(archiveOwner, [id], "local-delete")
+      .catch((error) => console.warn("[conversation archive delete]", error));
     setThreads((prev) => prev.filter((t) => t.id !== id));
     setActiveId((cur) => (cur === id ? null : cur));
     setRenamingId((cur) => (cur === id ? null : cur));
