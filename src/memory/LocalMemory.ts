@@ -113,9 +113,17 @@ export function makeTitle(content: string): string {
 
 /* ---------- threads ---------- */
 
-export function loadThreads(): StoredThread[] {
-  const threads = safeGet<StoredThread[]>(THREADS_KEY);
+/** Account-scoped keys keep one signed-in person's UI cache separate from another's. */
+export function threadStorageKey(key: string, ownerId?: string): string {
+  return ownerId ? `${key}:${encodeURIComponent(ownerId)}` : key;
+}
+
+export function loadThreads(ownerId?: string): StoredThread[] {
+  const key = threadStorageKey(THREADS_KEY, ownerId);
+  const threads = safeGet<StoredThread[]>(key);
   if (threads) return threads;
+  // Never migrate the device-wide legacy cache into a signed-in account.
+  if (ownerId) return [];
   const legacy = safeGet<StoredMessage[]>(LEGACY_CONVO_KEY);
   if (legacy && legacy.length > 0) {
     const firstUser = legacy.find((m) => m.role === "user");
@@ -127,26 +135,26 @@ export function loadThreads(): StoredThread[] {
         messages: legacy,
       },
     ];
-    safeSet(THREADS_KEY, migrated);
+    safeSet(key, migrated);
     return migrated;
   }
   return [];
 }
 
-export function saveThreads(threads: StoredThread[]): void {
+export function saveThreads(threads: StoredThread[], ownerId?: string): void {
   const trimmed = threads.slice(0, MAX_THREADS).map((t) => ({
     ...t,
     messages: t.messages.slice(-MAX_MESSAGES_PER_THREAD),
   }));
-  safeSet(THREADS_KEY, trimmed);
+  safeSet(threadStorageKey(THREADS_KEY, ownerId), trimmed);
 }
 
-export function loadActiveThreadId(): string | null {
-  return safeGet<string>(ACTIVE_KEY);
+export function loadActiveThreadId(ownerId?: string): string | null {
+  return safeGet<string>(threadStorageKey(ACTIVE_KEY, ownerId));
 }
 
-export function saveActiveThreadId(id: string | null): void {
-  safeSet(ACTIVE_KEY, id);
+export function saveActiveThreadId(id: string | null, ownerId?: string): void {
+  safeSet(threadStorageKey(ACTIVE_KEY, ownerId), id);
 }
 
 /* ---------- legacy single-conversation API (kept for compatibility) ---------- */
