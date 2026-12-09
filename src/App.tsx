@@ -71,7 +71,7 @@ import { startScreenAwake } from "./lib/screenAwake";
 import { startCapture, stopCapture, embedSpeaker } from "./lib/voiceCapture";
 import { identify, loadProfiles, saveProfiles, renameProfile, mergeProfiles, splitLast, DEFAULT_THRESHOLD, type SpeakerProfile } from "./lib/speakerMatch";
 import { queryMemories, upsertMemory, listMemories, clearMemories, deleteMemory, summarizeExchange, type MemoryItem } from "./lib/longMemory";
-import { archiveRemoteConversationChanges } from "./lib/conversationArchive";
+import { archiveConversationThreads, archiveRemoteConversationChanges, loadConversationArchive } from "./lib/conversationArchive";
 import { analyzeProsody, classify, EMOTION_CONFIDENCE_MIN, EMOTION_GUIDANCE, EMOTION_TTS_SPEED, type EmotionTag } from "./lib/emotion";
 
 /** The URL query at page load, before ?open= / ?beta handlers strip it. */
@@ -124,6 +124,8 @@ const TACHO_VISION = "the tacho climbs past 9,000 RPMs as the browser version st
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function App() {
+  const [acctUser, setAcctUser] = useState<AcctUser | null>(() => getUser());
+  const [archiveOwnerReady, setArchiveOwnerReady] = useState<string | null>(() => getUser()?.id ? null : "device");
   const [showGematria, setShowGematria] = useState(false);
   const [showTerminal, setShowTerminal] = useState(() => terminalHashOpen());
   useEffect(() => {
@@ -131,10 +133,10 @@ export default function App() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const [threads, setThreads] = useState<StoredThread[]>(() => loadThreads());
+  const [threads, setThreads] = useState<StoredThread[]>(() => loadThreads(acctUser?.id ?? undefined));
   const [activeId, setActiveId] = useState<string | null>(() => {
-    const saved = loadActiveThreadId();
-    return saved && loadThreads().some((t) => t.id === saved) ? saved : null;
+    const saved = loadActiveThreadId(acctUser?.id ?? undefined);
+    return saved && loadThreads(acctUser?.id ?? undefined).some((t) => t.id === saved) ? saved : null;
   });
   const [input, setInput] = useState(() => { try { return localStorage.getItem("wilson_draft") || ""; } catch { return ""; } });
   useDebouncedSave(input, (v) => { try { if (v) localStorage.setItem("wilson_draft", v); else localStorage.removeItem("wilson_draft"); } catch { /* full */ } });
@@ -348,6 +350,45 @@ export default function App() {
   }, []);
   threadsRef.current = threads;
 
+  // Switch the visible cache by owner, then hydrate the full archive before account sync starts.
+  useEffect(() => {
+    const ownerId = acctUser?.id ?? null;
+    const ownerKey = ownerId ?? "device";
+    let cancelled = false;
+    setArchiveOwnerReady(null);
+    const local = loadThreads(ownerId ?? undefined);
+    threadsRef.current = local;
+    setThreads(local);
+    const savedActive = loadActiveThreadId(ownerId ?? undefined);
+    setActiveId(savedActive && local.some((thread) => thread.id === savedActive) ? savedActive : null);
+
+    void loadConversationArchive(ownerKey).then((archive) => {
+      if (cancelled) return;
+      const changes = [
+        ...archive.threads.map((thread) => ({
+          id: thread.id, thread, updated_at: 0, srv_at: 0, deleted: false,
+        })),
+        ...archive.tombstones.map((entry) => ({
+          id: entry.threadId, thread: null, updated_at: 0,
+          srv_at: Date.parse(entry.capturedAt) || 0, deleted: true,
+        })),
+      ];
+      const restored = applyRemote(local, changes);
+      threadsRef.current = restored;
+      setThreads(restored);
+      setActiveId((current) => current && restored.some((thread) => thread.id === current)
+        ? current
+        : (savedActive && restored.some((thread) => thread.id === savedActive) ? savedActive : null));
+      setArchiveOwnerReady(ownerKey);
+    }).catch((error) => {
+      if (cancelled) return;
+      console.warn("[conversation archive restore]", error);
+      // Keep the scoped local cache usable; account sync can still retry the remote archive.
+      setArchiveOwnerReady(ownerKey);
+    });
+    return () => { cancelled = true; };
+  }, [acctUser?.id]);
+
   const busy = thinking || streamingId !== null;
   const activeThread = threads.find((t) => t.id === activeId) ?? null;
   const messages = activeThread?.messages ?? [];
@@ -379,12 +420,20 @@ export default function App() {
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   /* persistence */
-  useDebouncedSave(threads, saveThreads);
+  useDebouncedSave(
+    { ownerId: acctUser?.id ?? null, ready: archiveOwnerReady, threads },
+    ({ ownerId, ready, threads: value }) => {
+      const key = ownerId ?? "device";
+      if (ready !== key) return; // never persist one account's stale state into another owner's cache
+      saveThreads(value, ownerId ?? undefined);
+      void archiveConversationThreads(key, value, ownerId ? "local-edit" : "device")
+        .catch((error) => console.warn("[conversation archive]", error));
+    },
+  );
 
   /* ---------- Accounts: session, chat sync, banner ---------- */
   const acctRoute = useAccountRoute();
   const goHome = () => { setSidebarOpen(false); setShowSettings(false); setMoreOpen(false); location.hash = "#home"; };
-  const [acctUser, setAcctUser] = useState<AcctUser | null>(() => getUser());
   const isArchitectUser = !!(isAdmin || acctUser?.architect);
   const personName = resolveCompanionName({
     isArchitect: isArchitectUser,
@@ -459,29 +508,36 @@ export default function App() {
     } catch { setSyncNote("Sync paused, will retry."); }
   }, []);
   useEffect(() => {
-    if (!acctUser) { setSyncNote(null); return; }
+    if (!acctUser || archiveOwnerReady !== acctUser.id) { if (!acctUser) setSyncNote(null); return; }
     void syncNow();
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void syncNow(); }, 60000);
     const v = () => { if (document.visibilityState === "visible") void syncNow(); };
     document.addEventListener("visibilitychange", v);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
-  }, [acctUser?.id, syncNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [acctUser?.id, archiveOwnerReady, syncNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!acctUser) return;
     const t = window.setTimeout(() => { void pushChanges(threadsRef.current).then((r) => { if (r !== null) setSyncNote("Chats saved to your account."); }); }, 4000);
     return () => clearTimeout(t);
   }, [threads, acctUser]);
   const signOut = useCallback(async (removeLocal: boolean) => {
+    let deviceThreads = threadsRef.current;
     if (removeLocal) {
-      // Remove only chats that are safely in the account; anything never synced stays.
+      // Remove only chats that are safely in the account; anything never synced stays on this device.
       let sent: Record<string, string> = {};
       try { sent = (JSON.parse(localStorage.getItem("wilson_sync_meta") || "null")?.sent) || {}; } catch { /* ignore */ }
-      setThreads((prev) => prev.filter((t) => !sent[t.id]));
+      deviceThreads = threadsRef.current.filter((t) => !sent[t.id]);
+      threadsRef.current = deviceThreads;
+      setThreads(deviceThreads);
       setActiveId(null);
     } else {
       await pushChanges(threadsRef.current).catch(() => null);
       await pushMemoryPack().catch(() => null);
     }
+    // Preserve the sign-out choice in the device-only namespace. A later account
+    // never reads this cache; it sees only its own account-scoped conversations.
+    saveThreads(deviceThreads);
+    await archiveConversationThreads("device", deviceThreads, "device").catch(() => null);
     const tok = getToken();
     if (tok) await api("/acct/logout", { body: {}, token: tok }).catch(() => null);
     clearSession(); closeLayer();
@@ -500,7 +556,11 @@ export default function App() {
     } catch { /* ignore */ }
   }, []);
   const chatContext = (activeThread?.messages ?? []).slice(-6).map((m: { role: string; content: string }) => `${m.role === "user" ? "Me" : "Wilson"}: ${m.content.slice(0, 300)}`).join("\n");
-  useEffect(() => { saveActiveThreadId(activeId); }, [activeId]);
+  useEffect(() => {
+    const ownerKey = acctUser?.id ?? "device";
+    if (archiveOwnerReady !== ownerKey) return;
+    saveActiveThreadId(activeId, acctUser?.id ?? undefined);
+  }, [activeId, acctUser?.id, archiveOwnerReady]);
   useEffect(() => { saveSettings(settings); }, [settings]);
 
   /* smart auto-scroll: follow the stream unless the user scrolled up */
