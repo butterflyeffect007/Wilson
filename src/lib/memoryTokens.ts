@@ -17,5 +17,5 @@ export function memoryTokens(value: string): string[] {
       .map((part) => part.segment)
       .filter(Boolean);
   }
-  return normalized.match(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu) || [];
+  return normalized.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || [];
 }
