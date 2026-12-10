@@ -26,9 +26,6 @@ export function loadStateOfYou(): StateOfYou {
   try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return empty(); }
 }
 function save(s: StateOfYou, emitPack = true) {
-  const cut = Date.now() - 7 * DAY;
-  s.vibes = s.vibes.filter((x) => x.ts > cut).slice(-200);
-  s.turns = s.turns.filter((x) => x.ts > cut).slice(-400);
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full */ }
   window.dispatchEvent(new Event("wilson-state-of-you"));
   if (emitPack) { try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ } }
