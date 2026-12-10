@@ -39,7 +39,7 @@ export function loadTextFacts(): TextFact[] {
   } catch { return []; }
 }
 export function saveTextFacts(facts: TextFact[]): void {
-  try { localStorage.setItem(FACTS_KEY, JSON.stringify(facts.slice(-200))); } catch { /* quota */ }
+  localStorage.setItem(FACTS_KEY, JSON.stringify(facts));
 }
 export function replaceTextFacts(facts: TextFact[]): void {
   saveTextFacts(facts);
@@ -295,6 +295,5 @@ export async function queryMemories(text: string, speakerId: string, ownerId = "
 }
 
 export function summarizeExchange(user: string, reply: string, who: string): string {
-  const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n).trim() + "…" : s);
-  return `${who || "User"} said: "${cut(user, 200)}" — Wilson replied: "${cut(reply.replace(/\s+/g, " "), 200)}"`;
+  return `${who || "User"} said: "${user}" — Wilson replied: "${reply.replace(/\s+/g, " ")}"`;
 }

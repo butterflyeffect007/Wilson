@@ -11,11 +11,12 @@ const KEY = "wilson_state_of_you_v1";
 export const REFRESH_EVERY = 12;
 const MIN_PENDING = 4;
 const DAY = 86_400_000;
+const WEEK = 7 * DAY;
 
 export interface StateOfYou {
   summary: string;              // model-written + user-editable (~150-250 words)
-  vibes: { v: WilsonVibe; ts: number }[];   // last 7 days
-  turns: { ts: number; len: number }[];     // her messages, last 7 days (timestamps + length only)
+  vibes: { v: WilsonVibe; ts: number }[];   // complete retained history; recent windows are derived at read time
+  turns: { ts: number; len: number }[];     // complete retained message activity history (timestamps + length only)
   pending: number;              // user messages since last refresh
   updatedAt: number | null;
   editedByUser?: boolean;
@@ -26,9 +27,6 @@ export function loadStateOfYou(): StateOfYou {
   try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return empty(); }
 }
 function save(s: StateOfYou, emitPack = true) {
-  const cut = Date.now() - 7 * DAY;
-  s.vibes = s.vibes.filter((x) => x.ts > cut).slice(-200);
-  s.turns = s.turns.filter((x) => x.ts > cut).slice(-400);
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full */ }
   window.dispatchEvent(new Event("wilson-state-of-you"));
   if (emitPack) { try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ } }
@@ -38,7 +36,7 @@ export function applyStateOfYou(s: StateOfYou, emit = true): void {
   save({ ...empty(), ...s }, emit);
 }
 export function clearStateOfYou() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } window.dispatchEvent(new Event("wilson-state-of-you")); try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ } }
-export function editStateSummary(text: string) { const s = loadStateOfYou(); s.summary = text.trim().slice(0, 2000); s.editedByUser = true; save(s); }
+export function editStateSummary(text: string) { const s = loadStateOfYou(); s.summary = text.trim(); s.editedByUser = true; save(s); }
 
 export function recordUserTurn(text: string) { const s = loadStateOfYou(); s.turns.push({ ts: Date.now(), len: text.length }); s.pending++; save(s); }
 export function recordVibe(v: WilsonVibe) { const s = loadStateOfYou(); s.vibes.push({ v, ts: Date.now() }); save(s); }
@@ -55,14 +53,15 @@ export function localSignals(s = loadStateOfYou()): string[] {
     const last = recent.slice(-3).map((x) => x.v).join(" → ");
     out.push(`Mood trend (last few days): mostly ${top.join(" & ")}; most recent: ${last}.`);
   }
-  const late = s.turns.filter((t) => { const h = new Date(t.ts).getHours(); return h >= 23 || h < 5; });
+  const recentTurns = s.turns.filter((t) => t.ts > now - WEEK);
+  const late = recentTurns.filter((t) => { const h = new Date(t.ts).getHours(); return h >= 23 || h < 5; });
   const lateDays = new Set(late.map((t) => new Date(t.ts).toDateString())).size;
   if (lateDays >= 2) out.push(`Late-night sessions on ${lateDays} of the last 7 days.`);
   const nowH = new Date().getHours(); if (nowH >= 23 || nowH < 5) out.push("It's late for her right now.");
-  const today = s.turns.filter((t) => t.ts > now - 3 * 3_600_000);
+  const today = recentTurns.filter((t) => t.ts > now - 3 * 3_600_000);
   if (today.length >= 25) out.push(`Long streak: ${today.length} messages in the last 3 hours.`);
   // (Removed: short messages were read as "fatigue / low bandwidth" and made his replies shorter. Short texts are not a request for short answers.)
-  const days = new Set(s.turns.map((t) => new Date(t.ts).toDateString())).size;
+  const days = new Set(recentTurns.map((t) => new Date(t.ts).toDateString())).size;
   if (days >= 4) out.push(`She's shown up ${days} of the last 7 days.`);
   return out;
 }
@@ -105,7 +104,7 @@ export async function maybeRefreshStateOfYou(adapter: OpenRouterAdapter, recent:
     const text = absorbSummaryReply((r.text || "").replace(/\[(VIBE|DREAM_UPDATE):[^\]]*\]/gi, "")).trim();
     if (text.length < 40) return false;
     const fresh = loadStateOfYou();
-    fresh.summary = text.slice(0, 2000); fresh.pending = 0; fresh.updatedAt = Date.now(); fresh.editedByUser = false;
+    fresh.summary = text; fresh.pending = 0; fresh.updatedAt = Date.now(); fresh.editedByUser = false;
     save(fresh);
     window.dispatchEvent(new CustomEvent("wilson-state-refreshed", { detail: fresh.summary }));
     return true;

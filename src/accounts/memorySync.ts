@@ -41,13 +41,13 @@ let applying = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
-async function getRemote(): Promise<MemoryPack | null> {
+async function getRemote(): Promise<MemoryPack | null | "unavailable"> {
   if (!getToken()) return null;
   try {
     const d = await api<{ memory: MemoryPack | null; updated_at: number }>("/acct/memory");
     return d.memory || null;
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return null;
+    if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return "unavailable";
     throw e;
   }
 }
@@ -85,7 +85,12 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
     setSavedUid(uid);
 
     let remote: MemoryPack | null = null;
-    try { remote = await getRemote(); } catch { return "error"; }
+    let accountEndpointUnavailable = false;
+    try {
+      const result = await getRemote();
+      if (result === "unavailable") accountEndpointUnavailable = true;
+      else remote = result;
+    } catch { return "error"; }
     // Architect fallback: older quiet memory lives at /admin/memory.
     try {
       await pullArchitectMemory();
@@ -104,23 +109,37 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
         const merged = mergePacks(local, remote);
         applyLocalPack(merged, true);
         if ((local.updatedAt || 0) > (remote.updatedAt || 0) || JSON.stringify(merged.lessons) !== JSON.stringify(remote.lessons || [])) {
-          await putRemote(merged).catch(() => null);
+          const saved = await putRemote(merged);
+          if (saved === null) return "unavailable";
+          if (saved !== "ok") {
+            const reconciled = mergePacks(merged, saved);
+            applyLocalPack(reconciled, true);
+            const confirmed = await putRemote(reconciled);
+            if (confirmed !== "ok") return confirmed === null ? "unavailable" : "error";
+          }
         }
       } else if ((local.lessons.length || local.facts.length || local.quietMemory.updatedAt || local.stateOfYou.updatedAt) && prevUid !== uid && prevUid) {
         // Switched accounts and server is empty: don't upload the previous person's data (already stashed).
         applyLocalPack(local, true);
       } else if (local.lessons.length || local.facts.length || local.quietMemory.updatedAt || local.stateOfYou.updatedAt) {
-        await putRemote(local).catch(() => null);
+        const saved = await putRemote(local);
+        if (saved === null) return "unavailable";
+        if (saved !== "ok") {
+          const reconciled = mergePacks(local, saved);
+          applyLocalPack(reconciled, true);
+          const confirmed = await putRemote(reconciled);
+          if (confirmed !== "ok") return confirmed === null ? "unavailable" : "error";
+        }
       }
     } finally { applying = false; }
-    return remote === null && !getToken() ? "unavailable" : "ok";
+    return accountEndpointUnavailable ? "unavailable" : "ok";
   } catch {
     applying = false;
     return "error";
   }
 }
 
-export async function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> {
+async function pushMemoryPackNow(): Promise<"ok" | "unavailable" | "error"> {
   if (!getToken() || applying) return "unavailable";
   const uid = currentUid();
   if (!uid) return "unavailable";
@@ -130,12 +149,28 @@ export async function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
   try {
     const pack = gatherLocalPack();
     const result = await putRemote(pack);
-    if (result && result !== "ok") {
+    if (result === null) return "unavailable";
+    if (result !== "ok") {
+      const merged = mergePacks(pack, result);
       applying = true;
-      try { applyLocalPack(mergePacks(pack, result), true); } finally { applying = false; }
+      try { applyLocalPack(merged, true); } finally { applying = false; }
+      const confirmed = await putRemote(merged);
+      if (confirmed === null) return "unavailable";
+      if (confirmed !== "ok") return "error";
     }
-    return result == null ? "unavailable" : "ok";
+    return "ok";
   } catch { return "error"; }
+}
+
+let pushInFlight: Promise<"ok" | "unavailable" | "error"> | null = null;
+
+/** Coalesce direct and debounced writes so one edit produces one account request. */
+export function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> {
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  if (!pushInFlight) {
+    pushInFlight = pushMemoryPackNow().finally(() => { pushInFlight = null; });
+  }
+  return pushInFlight;
 }
 
 export function scheduleMemoryPush(): void {

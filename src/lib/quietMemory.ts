@@ -24,7 +24,6 @@ export function loadQuietMemory(): QuietMemory {
   try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return empty(); }
 }
 function persist(m: QuietMemory, sync = true) {
-  m.pacing = m.pacing.slice(0, 6); m.threads = m.threads.slice(0, 8); m.recaps = m.recaps.slice(0, 5);
   try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ }
   window.dispatchEvent(new Event("wilson-quiet-memory"));
   try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ }
@@ -60,8 +59,8 @@ export function exportQuietMemory() {
 export const MEMORY_SUMMARY_ADDON = `
 
 After the note, on its own line write exactly ---MEMORY--- and then ONE line of compact JSON (no code fences):
-{"intent":"her current overarching aim, max 20 words","pacing":["how she likes to work/talk, max 4 short items"],"threads":[{"title":"ongoing project or topic","status":"active|paused|done","next":"next step, max 15 words","decision":"latest decision, max 15 words"}],"recap":"what this session covered and where it left off, max 30 words"}
-Max 6 threads. Keep threads from PREVIOUS MEMORY unless finished or contradicted; never invent.`;
+{"intent":"her current overarching aims and their context","pacing":["distinct preferences and working patterns"],"threads":[{"title":"ongoing project or topic","status":"active|paused|done","next":"next step and relevant context","decision":"latest decision and its reasoning"}],"recap":"what this session covered and where it left off"}
+Preserve all ongoing threads from PREVIOUS MEMORY unless finished or contradicted; never invent.`;
 
 export function memoryForSummary(): string {
   const m = loadQuietMemory();
@@ -78,18 +77,22 @@ export function absorbSummaryReply(text: string): string {
   try {
     const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     const m = loadQuietMemory();
-    const old = new Map(m.threads.map((t) => [t.title.toLowerCase(), t]));
-    if (s(j.intent, 200)) m.intent = s(j.intent, 200);
-    if (Array.isArray(j.pacing) && j.pacing.length) m.pacing = j.pacing.map((p: unknown) => s(p, 120)).filter(Boolean).slice(0, 4);
+    const byTitle = new Map(m.threads.map((t) => [t.title.toLowerCase(), t]));
+    if (s(j.intent, Number.MAX_SAFE_INTEGER)) m.intent = s(j.intent, Number.MAX_SAFE_INTEGER);
+    if (Array.isArray(j.pacing) && j.pacing.length) m.pacing = [...new Set([...m.pacing, ...j.pacing.map((p: unknown) => s(p, Number.MAX_SAFE_INTEGER)).filter(Boolean)])];
     if (Array.isArray(j.threads)) {
-      m.threads = j.threads.slice(0, 6).map((t: Record<string, unknown>) => {
-        const title = s(t?.title, 80); const prev = old.get(title.toLowerCase());
-        const next = s(t?.next, 140), decision = s(t?.decision, 140), status = s(t?.status, 12) || "active";
+      for (const t of j.threads as Record<string, unknown>[]) {
+        const title = s(t?.title, Number.MAX_SAFE_INTEGER);
+        if (!title) continue;
+        const key = title.toLowerCase();
+        const prev = byTitle.get(key);
+        const next = s(t?.next, Number.MAX_SAFE_INTEGER), decision = s(t?.decision, Number.MAX_SAFE_INTEGER), status = s(t?.status, 12) || "active";
         const changed = !prev || prev.next !== next || prev.decision !== decision || prev.status !== status;
-        return { id: prev?.id ?? id(), title, status, next, decision, date: changed ? today() : prev!.date };
-      }).filter((t: MemThread) => t.title);
+        byTitle.set(key, { id: prev?.id ?? id(), title, status, next, decision, date: changed ? today() : prev!.date });
+      }
+      m.threads = [...byTitle.values()];
     }
-    const recap = s(j.recap, 240);
+    const recap = s(j.recap, Number.MAX_SAFE_INTEGER);
     if (recap) {
       if (m.recaps[0]?.date === today()) m.recaps[0] = { ...m.recaps[0], text: recap };
       else m.recaps.unshift({ id: id(), date: today(), text: recap });
@@ -102,8 +105,8 @@ export function absorbSummaryReply(text: string): string {
 /** Compact, filtered system-context block. newChat adds a light "where we left off". */
 export function buildQuietMemoryContext(newChat: boolean, opts: { name?: string | null; isArchitect?: boolean } = {}): string {
   const m = loadQuietMemory();
-  const open = m.threads.filter(isPersonalThread).slice(0, 5);
-  const recaps = m.recaps.filter((r) => isPersonalRecap(r.text)).slice(0, 2);
+  const open = m.threads.filter(isPersonalThread);
+  const recaps = m.recaps.filter((r) => isPersonalRecap(r.text));
   if (!m.intent && !open.length && !m.pacing.length && !recaps.length) return "";
   const who = opts.isArchitect ? "her" : (opts.name?.trim() || "them");
   const lines: string[] = [`[What you carry between sessions — quiet personal background only. Let it shape you; you may recall or share any of it whenever it helps or ${who} asks. Skip anything about builds, deploys, or dashboards.]`];
@@ -112,7 +115,7 @@ export function buildQuietMemoryContext(newChat: boolean, opts: { name?: string 
   if (open.length) lines.push("Threads:", ...open.map((t) => `- ${t.title} (${t.status}, ${t.date})${t.decision ? ` · decided: ${t.decision}` : ""}${t.next ? ` · next: ${t.next}` : ""}`));
   if (recaps.length) lines.push(`Recent sessions: ${recaps.map((r) => `${r.date}: ${r.text}`).join(" | ")}`);
   if (newChat) lines.push(`This is a fresh chat. You know where you left off: if it fits the opener, you may pick it up in a light line (e.g. a nod to the last thread). Never summarize the past unprompted, and follow ${who === "her" ? "her" : "their"} lead if they start something new.`);
-  return lines.join("\n").slice(0, 1000);
+  return lines.join("\n");
 }
 
 /* ---------- Architect sync (KV architect:memory via authenticated worker endpoints) ---------- */

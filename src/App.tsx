@@ -509,7 +509,13 @@ export default function App() {
         setSoy(loadStateOfYou());
         setQmem(loadQuietMemory());
       }
-      setSyncNote(r === null ? "Sync paused, will retry." : (mem === "ok" ? "Chats and memory saved to your account." : "Chats saved to your account."));
+      setSyncNote(r === null
+        ? "Chat sync paused; Wilson will retry."
+        : mem === "ok"
+          ? "Chats and memory saved to your account."
+          : mem === "unavailable"
+            ? "Chats saved to your account. Account-wide memory storage is unavailable; memory remains on this device."
+            : "Chats saved to your account. Memory synchronization failed and needs to be retried.");
     } catch { setSyncNote("Sync paused, will retry."); }
   }, []);
   useEffect(() => {
@@ -711,9 +717,23 @@ export default function App() {
       if (settings.longMemory) recordUserTurn(content);
       const learned = detectLesson(content);
       if (learned) setLessons(addLesson(learned) && loadLessons());
+      let memoryWriteStatus = "";
       if (settings.longMemory) {
-        for (const f of extractFacts(content, resolveCompanionName({ isArchitect: isAdmin || !!getUser()?.architect, displayName, accountUsername: getUser()?.username, spokenName: voiceCtxRef.current.name }) || "this person"))
-          void upsertMemory(f, voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch(() => {});
+        const extractedFacts = extractFacts(content, resolveCompanionName({ isArchitect: isAdmin || !!getUser()?.architect, displayName, accountUsername: getUser()?.username, spokenName: voiceCtxRef.current.name }) || "this person");
+        try {
+          for (const fact of extractedFacts) await upsertMemory(fact, voiceCtxRef.current.id, voiceCtxRef.current.emotion);
+          if (extractedFacts.length) {
+            const syncResult = await pushMemoryPack();
+            memoryWriteStatus = syncResult === "ok"
+              ? "[MEMORY SAVE: local write completed and account synchronization acknowledged.]"
+              : syncResult === "unavailable"
+                ? "[MEMORY SAVE: local write completed; account synchronization is unavailable or not configured. Do not claim cross-device persistence.]"
+                : "[MEMORY SAVE: local write completed; account synchronization failed. Do not claim cross-device persistence.]";
+          }
+        } catch (error) {
+          console.warn("[memory-save]", error);
+          memoryWriteStatus = "[MEMORY SAVE: a local memory write failed. Do not claim this information was saved.]";
+        }
       }
       const orgAction = detectAction(content);
       const orgCtx = orgAction ? runAction(orgAction) : "";
@@ -764,7 +784,7 @@ export default function App() {
           ].join("\n");
         })() : "",
         memory: buildMemoryContext(threadsRef.current),
-        recalled,
+        recalled: memoryWriteStatus ? [...recalled, memoryWriteStatus] : recalled,
         speakerName: voiceCtxRef.current.name,
         isArchitect: isAdmin || !!getUser()?.architect,
         personName: resolveCompanionName({
@@ -852,7 +872,7 @@ export default function App() {
               }
               if (dream) saveProfile({ dream });
               if (clean && settings.longMemory) {
-                void upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch((e) => console.warn("[memory]", e));
+                try { await upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion); await pushMemoryPack(); } catch (e) { console.warn("[memory-save]", e); }
                 const recentMsgs: StoredMessage[] = [...history, { id: "u", role: "user", content, timestamp: "" }, { id: "a", role: "assistant", content: clean, timestamp: "" }];
                 setTimeout(() => void maybeRefreshStateOfYou(adapter, recentMsgs), 1500);
               }
@@ -945,7 +965,7 @@ export default function App() {
           if (dream) saveProfile({ dream });
 
           if (result.finishReason !== "aborted" && clean && settings.longMemory) {
-            void upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch((e) => console.warn("[memory]", e));
+            try { await upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion); await pushMemoryPack(); } catch (e) { console.warn("[memory-save]", e); }
           }
           if (result.finishReason !== "aborted" && clean && speech) speech.finish(stripSourcesForSpeech(clean));
           if (result.finishReason !== "aborted" && clean && settings.longMemory) {

@@ -10,7 +10,7 @@ export function loadLessons(): Lesson[] {
   try { return JSON.parse(localStorage.getItem(LESSONS_KEY) || "[]"); } catch { return []; }
 }
 export function saveLessons(l: Lesson[]): void {
-  try { localStorage.setItem(LESSONS_KEY, JSON.stringify(l.slice(-60))); } catch { /* ignore */ }
+  localStorage.setItem(LESSONS_KEY, JSON.stringify(l));
   try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ }
 }
 export function addLesson(text: string): Lesson {
@@ -60,7 +60,7 @@ export function extractFacts(msg: string, who = "this person"): string[] {
   while ((r = dream.exec(s))) add(`Goal: ${who} wants to ${r[1].trim()}.`);
   const pref = /\bi (love|like|hate|prefer|can'?t stand|don'?t like) (.{2,60}?)(?:[.!?,]|$)/gi;
   while ((r = pref.exec(s))) add(`Preference: ${who} ${r[1].toLowerCase()}s ${r[2].trim()}.`.replace(/(love|like|hate|prefer)ss/, "$1s").replace(/n'?t (stand|like)s/, "n't $1"));
-  return [...out].slice(0, 5);
+  return [...out];
 }
 
 /** Low-frequency pacing: at most one gentle suggestion every ~5 turns. */
