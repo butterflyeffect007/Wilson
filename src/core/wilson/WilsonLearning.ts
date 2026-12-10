@@ -10,7 +10,7 @@ export function loadLessons(): Lesson[] {
   try { return JSON.parse(localStorage.getItem(LESSONS_KEY) || "[]"); } catch { return []; }
 }
 export function saveLessons(l: Lesson[]): void {
-  try { localStorage.setItem(LESSONS_KEY, JSON.stringify(l.slice(-60))); } catch { /* ignore */ }
+  localStorage.setItem(LESSONS_KEY, JSON.stringify(l));
   try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ }
 }
 export function addLesson(text: string): Lesson {
