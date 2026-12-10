@@ -39,7 +39,7 @@ test('splitSystemContext keeps short prompts whole and splits long ones under 78
   assert.equal(parts.join('\n\n'), long);
 });
 
-test('memory pack merge preserves records beyond former retention ceilings', () => {
+test('memory pack merge preserves every unique record beyond former retention ceilings', () => {
   const lessons = Array.from({ length: 75 }, (_, i) => ({ id: 'lesson-' + i, text: 'Lesson ' + i, ts: String(i).padStart(4, '0') }));
   const facts = Array.from({ length: 250 }, (_, i) => ({ id: 'fact-' + i, text: 'Fact ' + i, speakerId: 'default', emotion: null, ts: String(i).padStart(4, '0') }));
   const vibes = Array.from({ length: 225 }, (_, i) => ({ v: 'calm', ts: i }));
