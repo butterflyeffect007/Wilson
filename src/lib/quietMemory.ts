@@ -59,7 +59,7 @@ export function exportQuietMemory() {
 export const MEMORY_SUMMARY_ADDON = `
 
 After the note, on its own line write exactly ---MEMORY--- and then ONE line of compact JSON (no code fences):
-{"intent":"her current overarching aim, max 20 words","pacing":["how she likes to work/talk, max 4 short items"],"threads":[{"title":"ongoing project or topic","status":"active|paused|done","next":"next step, max 15 words","decision":"latest decision, max 15 words"}],"recap":"what this session covered and where it left off, max 30 words"}
+{"intent":"her current overarching aims and their context","pacing":["distinct preferences and working patterns"],"threads":[{"title":"ongoing project or topic","status":"active|paused|done","next":"next step and relevant context","decision":"latest decision and its reasoning"}],"recap":"what this session covered and where it left off"}
 Preserve all ongoing threads from PREVIOUS MEMORY unless finished or contradicted; never invent.`;
 
 export function memoryForSummary(): string {
@@ -78,17 +78,17 @@ export function absorbSummaryReply(text: string): string {
     const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     const m = loadQuietMemory();
     const old = new Map(m.threads.map((t) => [t.title.toLowerCase(), t]));
-    if (s(j.intent, 200)) m.intent = s(j.intent, 200);
-    if (Array.isArray(j.pacing) && j.pacing.length) m.pacing = [...new Set([...m.pacing, ...j.pacing.map((p: unknown) => s(p, 120)).filter(Boolean)])];
+    if (s(j.intent, Number.MAX_SAFE_INTEGER)) m.intent = s(j.intent, 200);
+    if (Array.isArray(j.pacing) && j.pacing.length) m.pacing = [...new Set([...m.pacing, ...j.pacing.map((p: unknown) => s(p, Number.MAX_SAFE_INTEGER)).filter(Boolean)])];
     if (Array.isArray(j.threads)) {
       m.threads = [...m.threads, ...j.threads].map((t: Record<string, unknown>) => {
-        const title = s(t?.title, 80); const prev = old.get(title.toLowerCase());
-        const next = s(t?.next, 140), decision = s(t?.decision, 140), status = s(t?.status, 12) || "active";
+        const title = s(t?.title, Number.MAX_SAFE_INTEGER); const prev = old.get(title.toLowerCase());
+        const next = s(t?.next, Number.MAX_SAFE_INTEGER), decision = s(t?.decision, Number.MAX_SAFE_INTEGER), status = s(t?.status, 12) || "active";
         const changed = !prev || prev.next !== next || prev.decision !== decision || prev.status !== status;
         return { id: prev?.id ?? id(), title, status, next, decision, date: changed ? today() : prev!.date };
       }).filter((t: MemThread) => t.title);
     }
-    const recap = s(j.recap, 240);
+    const recap = s(j.recap, Number.MAX_SAFE_INTEGER);
     if (recap) {
       if (m.recaps[0]?.date === today()) m.recaps[0] = { ...m.recaps[0], text: recap };
       else m.recaps.unshift({ id: id(), date: today(), text: recap });
