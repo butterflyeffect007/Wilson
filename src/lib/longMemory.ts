@@ -132,7 +132,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 export const listMemories = async (): Promise<MemoryItem[]> => {
   let idb: MemoryItem[] = [];
-  try { idb = await tx<MemoryItem[]>("readonly", (s) => s.getAll() as IDBRequest<MemoryItem[]>); } catch { /* ignore */ }
+  // Retrieval must know when IndexedDB failed; silently returning facts alone can falsely imply a complete search.
+  idb = await tx<MemoryItem[]>("readonly", (s) => s.getAll() as IDBRequest<MemoryItem[]>);
   const byId = new Map<string, MemoryItem>();
   for (const f of loadTextFacts()) byId.set(f.id, { ...f, vec: [] });
   for (const m of idb) byId.set(m.id, { ...byId.get(m.id), ...m });
