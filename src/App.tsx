@@ -711,9 +711,23 @@ export default function App() {
       if (settings.longMemory) recordUserTurn(content);
       const learned = detectLesson(content);
       if (learned) setLessons(addLesson(learned) && loadLessons());
+      let memoryWriteStatus = "";
       if (settings.longMemory) {
-        for (const f of extractFacts(content, resolveCompanionName({ isArchitect: isAdmin || !!getUser()?.architect, displayName, accountUsername: getUser()?.username, spokenName: voiceCtxRef.current.name }) || "this person"))
-          void upsertMemory(f, voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch(() => {});
+        const extractedFacts = extractFacts(content, resolveCompanionName({ isArchitect: isAdmin || !!getUser()?.architect, displayName, accountUsername: getUser()?.username, spokenName: voiceCtxRef.current.name }) || "this person");
+        try {
+          for (const fact of extractedFacts) await upsertMemory(fact, voiceCtxRef.current.id, voiceCtxRef.current.emotion);
+          if (extractedFacts.length) {
+            const syncResult = await pushMemoryPack();
+            memoryWriteStatus = syncResult === "ok"
+              ? "[MEMORY SAVE: local write completed and account synchronization acknowledged.]"
+              : syncResult === "unavailable"
+                ? "[MEMORY SAVE: local write completed; account synchronization is unavailable or not configured. Do not claim cross-device persistence.]"
+                : "[MEMORY SAVE: local write completed; account synchronization failed. Do not claim cross-device persistence.]";
+          }
+        } catch (error) {
+          console.warn("[memory-save]", error);
+          memoryWriteStatus = "[MEMORY SAVE: a local memory write failed. Do not claim this information was saved.]";
+        }
       }
       const orgAction = detectAction(content);
       const orgCtx = orgAction ? runAction(orgAction) : "";
@@ -764,7 +778,7 @@ export default function App() {
           ].join("\n");
         })() : "",
         memory: buildMemoryContext(threadsRef.current),
-        recalled,
+        recalled: memoryWriteStatus ? [...recalled, memoryWriteStatus] : recalled,
         speakerName: voiceCtxRef.current.name,
         isArchitect: isAdmin || !!getUser()?.architect,
         personName: resolveCompanionName({
