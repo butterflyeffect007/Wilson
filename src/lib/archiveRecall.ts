@@ -1,5 +1,5 @@
 import type { StoredThread } from "../memory/LocalMemory";
-import { memoryTokens } from "./memoryTokens";
+import { memoryTokens } from "./memoryTokens.ts";
 
 export interface ArchiveRecallHit {
   id: string;
