@@ -36,7 +36,7 @@ export function applyStateOfYou(s: StateOfYou, emit = true): void {
   save({ ...empty(), ...s }, emit);
 }
 export function clearStateOfYou() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } window.dispatchEvent(new Event("wilson-state-of-you")); try { window.dispatchEvent(new Event("wilson-memory-pack-dirty")); } catch { /* ignore */ } }
-export function editStateSummary(text: string) { const s = loadStateOfYou(); s.summary = text.trim().slice(0, 2000); s.editedByUser = true; save(s); }
+export function editStateSummary(text: string) { const s = loadStateOfYou(); s.summary = text.trim(); s.editedByUser = true; save(s); }
 
 export function recordUserTurn(text: string) { const s = loadStateOfYou(); s.turns.push({ ts: Date.now(), len: text.length }); s.pending++; save(s); }
 export function recordVibe(v: WilsonVibe) { const s = loadStateOfYou(); s.vibes.push({ v, ts: Date.now() }); save(s); }
@@ -104,7 +104,7 @@ export async function maybeRefreshStateOfYou(adapter: OpenRouterAdapter, recent:
     const text = absorbSummaryReply((r.text || "").replace(/\[(VIBE|DREAM_UPDATE):[^\]]*\]/gi, "")).trim();
     if (text.length < 40) return false;
     const fresh = loadStateOfYou();
-    fresh.summary = text.slice(0, 2000); fresh.pending = 0; fresh.updatedAt = Date.now(); fresh.editedByUser = false;
+    fresh.summary = text; fresh.pending = 0; fresh.updatedAt = Date.now(); fresh.editedByUser = false;
     save(fresh);
     window.dispatchEvent(new CustomEvent("wilson-state-refreshed", { detail: fresh.summary }));
     return true;
