@@ -163,7 +163,7 @@ export function loadConversation(): StoredMessage[] {
   return safeGet<StoredMessage[]>(LEGACY_CONVO_KEY) ?? [];
 }
 export function saveConversation(messages: StoredMessage[]): void {
-  safeSet(LEGACY_CONVO_KEY, messages.slice(-40));
+  safeSet(LEGACY_CONVO_KEY, messages);
 }
 export function clearConversation(): void {
   try {
@@ -277,7 +277,6 @@ export function buildMemoryContext(threads: StoredThread[] = loadThreads()): str
   const titles = threads
     .map((t) => t.title)
     .filter((t) => t && t !== "New Thread")
-    .slice(0, 8)
     .map((t) => `"${t}"`);
   if (titles.length) {
     lines.push(
