@@ -120,9 +120,11 @@ export async function pushChanges(threads: StoredThread[]): Promise<{ saved: num
     const dels = meta.dels.slice();
     if (!ups.length && !dels.length) return { saved: 0 };
     let saved = 0;
-    for (let i = 0; i < Math.max(ups.length, 1); i += 20) {
-      const batch = ups.slice(i, i + 20);
-      await api("/acct/chats", { method: "PUT", body: { upserts: batch.map((t) => ({ id: t.id, updated_at: updatedAt(t), thread: t })), deletes: i === 0 ? dels : [] } });
+    const batches = Math.max(Math.ceil(ups.length / 20), Math.ceil(dels.length / 500), 1);
+    for (let i = 0; i < batches; i++) {
+      const batch = ups.slice(i * 20, (i + 1) * 20);
+      const deleteBatch = dels.slice(i * 500, (i + 1) * 500);
+      await api("/acct/chats", { method: "PUT", body: { upserts: batch.map((t) => ({ id: t.id, updated_at: updatedAt(t), thread: t })), deletes: deleteBatch } });
       for (const t of batch) meta.sent[t.id] = signatures.get(t.id)!;
       saved += batch.length;
     }
