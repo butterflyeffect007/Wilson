@@ -40,7 +40,7 @@ function mergeLessons(a: PackLesson[], b: PackLesson[]): PackLesson[] {
     if (!prev) map.set(key, { id: l.id || key, text, ts: l.ts });
     else if (String(l.ts) > String(prev.ts)) map.set(key, { id: prev.id || l.id || key, text: prev.text, ts: l.ts });
   }
-  return [...map.values()].sort((x, y) => String(x.ts).localeCompare(String(y.ts))).slice(-60);
+  return [...map.values()].sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
 }
 
 function mergeFacts(a: PackFact[], b: PackFact[]): PackFact[] {
@@ -67,7 +67,7 @@ function mergeFacts(a: PackFact[], b: PackFact[]): PackFact[] {
     byText.set(key, useId);
   };
   for (const f of [...a, ...b]) add(f);
-  return [...byId.values()].sort((x, y) => String(x.ts || "").localeCompare(String(y.ts || ""))).slice(-200);
+  return [...byId.values()].sort((x, y) => String(x.ts || "").localeCompare(String(y.ts || "")));
 }
 
 function mergeState(a: PackStateOfYou, b: PackStateOfYou): PackStateOfYou {
@@ -84,8 +84,8 @@ function mergeState(a: PackStateOfYou, b: PackStateOfYou): PackStateOfYou {
   return {
     ...newer,
     pending: Math.max(a.pending || 0, b.pending || 0),
-    vibes: vibes.sort((x, y) => x.ts - y.ts).slice(-200),
-    turns: turns.sort((x, y) => x.ts - y.ts).slice(-400),
+    vibes: vibes.sort((x, y) => x.ts - y.ts),
+    turns: turns.sort((x, y) => x.ts - y.ts),
   };
 }
 
@@ -109,9 +109,9 @@ function mergeQuiet(a: PackQuiet, b: PackQuiet): PackQuiet {
   }
   return {
     intent: newer.intent || older.intent,
-    pacing: (newer.pacing.length ? newer.pacing : older.pacing).slice(0, 6),
-    threads: [...byTitle.values()].slice(0, 8),
-    recaps: [...recapIds.values()].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 5),
+    pacing: newer.pacing.length ? newer.pacing : older.pacing,
+    threads: [...byTitle.values()],
+    recaps: [...recapIds.values()].sort((x, y) => String(y.date).localeCompare(String(x.date))),
     updatedAt: Math.max(aAt, bAt),
   };
 }
