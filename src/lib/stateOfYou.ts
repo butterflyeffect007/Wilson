@@ -10,7 +10,8 @@ import { MEMORY_SUMMARY_ADDON, memoryForSummary, absorbSummaryReply } from "./qu
 const KEY = "wilson_state_of_you_v1";
 export const REFRESH_EVERY = 12;
 const MIN_PENDING = 4;
-const WEEK = 7 * 86_400_000;
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
 
 export interface StateOfYou {
   summary: string;              // model-written + user-editable (~150-250 words)
