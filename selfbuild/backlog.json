@@ -1,0 +1,113 @@
+{
+  "about": "Wilson's self-build backlog. Each item is one small, reviewable step toward the Jarvis roadmap. Wilson picks the smallest ready item, writes ONLY the files listed, and files it as a preview for Jenny to approve. Edit this file to reorder, add or remove steps. Fields: id (unique, letters/digits/dashes), title, roadmap (which roadmap build it serves), size (S or M are auto-built; L or auto:false wait for help), files (the only files he may write), context (read-only examples, optional), after (ids that must be live first, optional), goal, done.",
+  "items": [
+    {
+      "id": "quiet-hours",
+      "title": "Quiet hours helper",
+      "roadmap": "Speaks first",
+      "size": "S",
+      "files": ["src/lib/quietHours.ts"],
+      "context": ["src/lib/threadRecap.ts"],
+      "goal": "Create src/lib/quietHours.ts exporting isQuietHour(date: Date, startHour = 22, endHour = 7): boolean that tells whether a moment falls inside Jenny's quiet hours in America/Chicago time (handle ranges that cross midnight and ranges that don't), and nextAllowedTime(date: Date, startHour = 22, endHour = 7): Date that returns the first moment at or after date that is outside quiet hours. Use Intl.DateTimeFormat with timeZone America/Chicago to read the local hour. So Wilson never pings her at night when he starts speaking first.",
+      "done": "Pure functions, no imports, compile under TypeScript strict."
+    },
+    {
+      "id": "pull-up-intent",
+      "title": "Understand \"pull it up\"",
+      "roadmap": "Pull it up",
+      "size": "S",
+      "files": ["src/lib/pullUp.ts"],
+      "context": ["src/lib/threadRecap.ts"],
+      "goal": "Create src/lib/pullUp.ts exporting type PullUpKind = \"map\" | \"forecast\" | \"article\" | \"search\" and detectPullUp(text: string): { kind: PullUpKind; query: string } | null. It recognises requests like \"pull up the forecast for Dallas\", \"show me directions to Target\", \"open that article\", \"pull up Tesla stock\" (search), and returns null for ordinary chat. Case-insensitive, trims filler words, keeps the subject as query.",
+      "done": "Pure function with a short comment listing examples it handles."
+    },
+    {
+      "id": "pull-up-links",
+      "title": "Free links for \"pull it up\"",
+      "roadmap": "Pull it up",
+      "size": "S",
+      "after": ["pull-up-intent"],
+      "files": ["src/lib/pullUpLinks.ts"],
+      "context": ["src/lib/pullUp.ts"],
+      "goal": "Create src/lib/pullUpLinks.ts exporting linkFor(kind: \"map\" | \"forecast\" | \"article\" | \"search\", query: string): { label: string; url: string } that builds free, keyless links: Apple Maps (https://maps.apple.com/?q=...), a forecast search (https://www.google.com/search?q=weather+...), and a web search (https://www.google.com/search?q=...). For \"article\" return the query itself if it is already an https URL, otherwise a search link. Always encodeURIComponent the query.",
+      "done": "Pure function; every url starts with https://."
+    },
+    {
+      "id": "briefing-text",
+      "title": "Morning briefing text",
+      "roadmap": "Morning briefing",
+      "size": "S",
+      "files": ["src/lib/briefing.ts"],
+      "context": ["src/lib/threadRecap.ts"],
+      "goal": "Create src/lib/briefing.ts exporting type BriefingInput = { weather?: string; reminders?: string[]; waiting?: number; note?: string } and formatBriefing(input: BriefingInput, now: Date): { title: string; body: string }. Title is \"Good morning, Jenny\" (or afternoon/evening by the America/Chicago hour). Body is one short line per part that exists: weather, up to 3 reminders, how many drafts are waiting for her, and his one note. Keep the body under 300 characters, trimming reminders first.",
+      "done": "Pure function; empty input gives a friendly one-line body."
+    },
+    {
+      "id": "learned-when",
+      "title": "\"You told me this on…\"",
+      "roadmap": "Long-term memory",
+      "size": "S",
+      "files": ["src/lib/learnedWhen.ts"],
+      "goal": "Create src/lib/learnedWhen.ts exporting learnedWhen(iso: string, now: Date = new Date()): string that turns the date a memory was saved into plain words in America/Chicago time: \"earlier today\", \"yesterday\", \"on Tuesday\" (within 6 days), \"on Nov 3\" (this year) or \"on Nov 3, 2025\". Returns \"\" for an invalid date.",
+      "done": "Pure function, no imports."
+    },
+    {
+      "id": "forget-request",
+      "title": "Hear \"forget that\"",
+      "roadmap": "Long-term memory",
+      "size": "S",
+      "files": ["src/lib/forgetRequest.ts"],
+      "goal": "Create src/lib/forgetRequest.ts exporting detectForget(text: string): { what: string } | null that recognises requests like \"forget that\", \"forget what I said about my ex\", \"please forget my old address\", \"don't remember that\". what is \"last\" for forget-that style requests, otherwise the subject. Returns null for normal sentences like \"I always forget my keys\".",
+      "done": "Pure function with the examples above in a comment."
+    },
+    {
+      "id": "link-check",
+      "title": "Spot broken-looking links",
+      "roadmap": "Self-checking",
+      "size": "S",
+      "files": ["src/lib/linkCheck.ts"],
+      "goal": "Create src/lib/linkCheck.ts exporting findLinks(text: string): string[] (all http/https URLs, trailing punctuation stripped, de-duplicated) and suspiciousLinks(text: string): string[] that flags links that are plain http, have no dot in the host, contain spaces or placeholders like example.com, or end in \"...\". So Wilson can check his own answers before sending them.",
+      "done": "Pure functions using the URL constructor inside try/catch."
+    },
+    {
+      "id": "taste-profile",
+      "title": "Learn from your declines",
+      "roadmap": "Learns your taste",
+      "size": "S",
+      "files": ["src/lib/tasteProfile.ts"],
+      "goal": "Create src/lib/tasteProfile.ts exporting summarizeTaste(reasons: string[]): string that turns Jenny's decline reasons (for example \"too salesy\", \"mentions his voice\", \"too long\") into one short line Wilson can follow, like \"Jenny prefers: shorter, less salesy, don't describe his voice.\" Count repeats so the most common reasons come first, keep it under 200 characters, and return \"\" when there are no reasons.",
+      "done": "Pure function."
+    },
+    {
+      "id": "pull-up-card",
+      "title": "\"Pull it up\" card",
+      "roadmap": "Pull it up",
+      "size": "M",
+      "after": ["pull-up-intent", "pull-up-links"],
+      "files": ["src/components/PullUpCard.tsx"],
+      "context": ["src/lib/pullUpLinks.ts", "src/components/PuckStatus.tsx"],
+      "goal": "Create src/components/PullUpCard.tsx: a small React component PullUpCard({ text }: { text: string }) that uses detectPullUp and linkFor and, when there is a match, renders one rounded glass card with the label and an Open button as a plain <a href target=\"_blank\" rel=\"noopener\">. Style with Tailwind classes in Wilson's look: dark violet glass (bg-violet-950/40, border-violet-300/30), magenta-to-violet gradient text on the button, Lexend font inherited, never a white button. Render nothing when there's no match.",
+      "done": "Compiles; not wired into the chat yet (that step needs Jenny's OK)."
+    },
+    {
+      "id": "briefing-push",
+      "title": "Morning briefing push",
+      "roadmap": "Morning briefing",
+      "size": "L",
+      "auto": false,
+      "files": [],
+      "goal": "Server-side: send the formatted briefing as a web push from the existing daily cron. Needs worker changes, so Wilson can't do it alone.",
+      "done": "Built by Grok Bot with Jenny's OK."
+    },
+    {
+      "id": "long-term-memory",
+      "title": "Long-term memory (Vectorize)",
+      "roadmap": "Long-term memory",
+      "size": "L",
+      "auto": false,
+      "files": [],
+      "goal": "Embeddings + Cloudflare Vectorize + D1 on the worker. Too big for his free model alone.",
+      "done": "Built by Grok Bot with Jenny's OK."
+    }
+  ]
+}

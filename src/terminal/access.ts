@@ -1,3 +1,4 @@
+import { liveSignInForPreview } from "../lib/previewIsolation.ts";
 /** Architect-only gate for Wilson's Terminal. Localhost e2e may bypass with ?e2e_architect=1. */
 export function isE2EArchitect(): boolean {
   try {
@@ -10,7 +11,17 @@ export function isE2EArchitect(): boolean {
 }
 
 export function canOpenTerminal(isAdmin: boolean): boolean {
-  return isAdmin || isE2EArchitect();
+  // Preview builds: Jenny's live sign-in opens the roadmap (self-build) view; the server still checks her.
+  return isAdmin || isE2EArchitect() || !!liveSignInForPreview() || isE2ESelfBuildHost();
+}
+
+/** Localhost-only screenshot mode for the roadmap view: ?e2e_selfbuild=1 */
+export function isE2ESelfBuildHost(): boolean {
+  try {
+    const host = location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]") return false;
+    return /(?:^|[?&])e2e_selfbuild=1(?:&|$)/.test(location.search);
+  } catch { return false; }
 }
 
 export function terminalHashOpen(): boolean {
