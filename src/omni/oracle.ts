@@ -11,7 +11,6 @@ import { detectTools, runTool, toolContext, TOOL_DESCRIPTIONS, LIVE_TOOL_HINT, t
 import { DEFAULT_WILSON_POLICY, getPreferredEngine } from "../core/wilson/WilsonPolicy";
 import { isE2EOmni } from "./access";
 import { generateWithActiveBrain, loadedPack, WILSON_BRAIN_PROMPT, type ActiveBrain } from "./engine";
-import { HARM_STOP_REPLY, seriousHarmStop } from "./harmStop";
 import {
   detectOracleTools,
   oraclePlannerCatalog,
@@ -21,8 +20,6 @@ import {
   type OracleToolName,
   type OracleToolResult,
 } from "./oracleTools";
-
-export const MAX_TOOLS_PER_TURN = 4;
 
 export type OracleCall = { name: string; query?: string };
 
@@ -85,27 +82,17 @@ export const EXAMPLE_ORACLE: OracleTurn = {
   ],
 };
 
-function capCalls<T>(items: T[], max = MAX_TOOLS_PER_TURN): T[] {
-  return items.slice(0, max);
-}
-
-function oracleCallToQuery(c: OracleToolCall): OracleToolCall {
-  return { name: c.name, query: (c.query || "").slice(0, 240) };
-}
-
 async function planExtra(
   adapter: ModelAdapter,
   message: string,
   architect: boolean,
   already: Set<string>,
-  room: number,
 ): Promise<{ worker: ToolCall[]; oracle: OracleToolCall[] }> {
-  if (room <= 0) return { worker: [], oracle: [] };
   const workerList = Object.entries(TOOL_DESCRIPTIONS).map(([k, v]) => `- ${k}: ${v}`).join("\n");
   const oracleList = Object.entries(oraclePlannerCatalog(architect)).map(([k, v]) => `- ${k}: ${v}`).join("\n");
   try {
     const r = await adapter.generate({
-      systemContext: `You are a tool router, not the assistant. Decide which tools would help answer the user. Worker tools:\n${workerList}\nOn-device / app tools:\n${oracleList}\nReply with ONLY JSON: {"tools":[{"name":"<tool>","params":{"q":"..."}}]} (max ${room}) or {"tools":[]}.`,
+      systemContext: `You are a tool router, not the assistant. Decide which tools would help answer the user. Worker tools:\n${workerList}\nOn-device / app tools:\n${oracleList}\nReply with ONLY JSON: {"tools":[{"name":"<tool>","params":{"q":"..."}}]} (include every relevant tool) or {"tools":[]}.`,
       userInput: message,
       generation: { temperature: 0, maxTokens: 180 },
       metadata: { task: "omni-router" },
@@ -119,14 +106,13 @@ async function planExtra(
     const oracle: OracleToolCall[] = [];
     for (const t of raw) {
       if (!t?.name || already.has(t.name)) continue;
-      const q = String(t.params?.q || t.params?.query || message).slice(0, 240);
+      const q = String(t.params?.q || t.params?.query || message);
       if (t.name in TOOL_DESCRIPTIONS) worker.push({ name: t.name as ToolName, params: t.params || { q } });
       else if (t.name === "memory_recall" || t.name === "memory_save" || t.name === "jobs_hunt" || t.name === "sunflower" || t.name === "see") {
         if ((t.name === "jobs_hunt" || t.name === "sunflower") && !architect) continue;
         oracle.push({ name: t.name as OracleToolName, query: q });
       }
       already.add(t.name);
-      if (worker.length + oracle.length >= room) break;
     }
     return { worker, oracle };
   } catch {
@@ -142,18 +128,17 @@ export async function collectOracleCalls(
   const oracle = detectOracleTools(message, { hasImage: opts.hasImage });
   let planner: OracleTurn["planner"] = worker.length || oracle.length ? "regex" : "none";
   const already = new Set<string>([...worker.map((c) => c.name), ...oracle.map((c) => c.name)]);
-  const room = MAX_TOOLS_PER_TURN - already.size;
   // Only spend a planner model call when regex missed AND the turn actually sounds like it needs live data.
   // (A planner call on every message added a long pause before the real reply started.)
-  if (room > 0 && !worker.length && !oracle.length && opts.adapter && LIVE_TOOL_HINT.test(message)) {
-    const extra = await planExtra(opts.adapter, message, opts.architect, already, room);
+  if (!worker.length && !oracle.length && opts.adapter && LIVE_TOOL_HINT.test(message)) {
+    const extra = await planExtra(opts.adapter, message, opts.architect, already);
     if (extra.worker.length || extra.oracle.length) planner = "regex+json";
     worker.push(...extra.worker);
     oracle.push(...extra.oracle);
   }
   return {
-    worker: capCalls(worker, MAX_TOOLS_PER_TURN),
-    oracle: capCalls(oracle, Math.max(0, MAX_TOOLS_PER_TURN - capCalls(worker, MAX_TOOLS_PER_TURN).length)).map(oracleCallToQuery),
+    worker,
+    oracle,
     planner,
   };
 }
@@ -173,9 +158,6 @@ export async function runToolLoop(
   userInput: string,
   opts: OracleOpts & { adapter?: ModelAdapter },
 ): Promise<ToolLoopStep> {
-  if (seriousHarmStop(userInput)) {
-    return { context: "", results: [], sources: [], oracle: [], used: [], planner: "none", stopped: true };
-  }
   const adapter = opts.adapter;
   const picked = await collectOracleCalls(userInput, {
     architect: opts.architect,
@@ -215,21 +197,6 @@ export async function runOracle(userInput: string, opts: OracleOpts): Promise<Or
   const text = userInput.trim();
   if (!text && !opts.image) {
     return { reply: "", brain: "rented", modelId: "", escalated: false, stopped: false, planner: "none", worker: [], oracle: [], sources: [], used: [], error: "Nothing to ask." };
-  }
-
-  if (seriousHarmStop(text)) {
-    return {
-      reply: HARM_STOP_REPLY,
-      brain: "stopped",
-      modelId: "",
-      escalated: false,
-      stopped: true,
-      planner: "none",
-      worker: [],
-      oracle: [],
-      sources: [],
-      used: [],
-    };
   }
 
   if (isE2EOmni() && !opts.live) {
