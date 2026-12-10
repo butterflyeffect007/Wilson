@@ -38,3 +38,26 @@ test('splitSystemContext keeps short prompts whole and splits long ones under 78
   assert.ok(parts.every((p) => p.length <= 7800));
   assert.equal(parts.join('\n\n'), long);
 });
+
+test('memory pack merge preserves records beyond former retention ceilings', () => {
+  const lessons = Array.from({ length: 75 }, (_, i) => ({ id: 'lesson-' + i, text: 'Lesson ' + i, ts: String(i).padStart(4, '0') }));
+  const facts = Array.from({ length: 250 }, (_, i) => ({ id: 'fact-' + i, text: 'Fact ' + i, speakerId: 'default', emotion: null, ts: String(i).padStart(4, '0') }));
+  const vibes = Array.from({ length: 225 }, (_, i) => ({ v: 'calm', ts: i }));
+  const turns = Array.from({ length: 425 }, (_, i) => ({ ts: i, len: i }));
+  const threads = Array.from({ length: 12 }, (_, i) => ({ id: 'thread-' + i, title: 'Thread ' + i, status: 'active', next: '', decision: '', date: String(i) }));
+  const recaps = Array.from({ length: 9 }, (_, i) => ({ id: 'recap-' + i, date: String(i), text: 'Recap ' + i }));
+  const a = pack({
+    lessons,
+    facts,
+    stateOfYou: { ...emptySoy, vibes, turns },
+    quietMemory: { ...emptyQ, threads, recaps, pacing: Array.from({ length: 8 }, (_, i) => 'Preference ' + i) },
+  });
+  const merged = mergePacks(a, pack({}));
+  assert.equal(merged.lessons.length, 75);
+  assert.equal(merged.facts.length, 250);
+  assert.equal(merged.stateOfYou.vibes.length, 225);
+  assert.equal(merged.stateOfYou.turns.length, 425);
+  assert.equal(merged.quietMemory.threads.length, 12);
+  assert.equal(merged.quietMemory.recaps.length, 9);
+  assert.equal(merged.quietMemory.pacing.length, 8);
+});
