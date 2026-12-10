@@ -77,16 +77,20 @@ export function absorbSummaryReply(text: string): string {
   try {
     const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     const m = loadQuietMemory();
-    const old = new Map(m.threads.map((t) => [t.title.toLowerCase(), t]));
-    if (s(j.intent, Number.MAX_SAFE_INTEGER)) m.intent = s(j.intent, 200);
+    const byTitle = new Map(m.threads.map((t) => [t.title.toLowerCase(), t]));
+    if (s(j.intent, Number.MAX_SAFE_INTEGER)) m.intent = s(j.intent, Number.MAX_SAFE_INTEGER);
     if (Array.isArray(j.pacing) && j.pacing.length) m.pacing = [...new Set([...m.pacing, ...j.pacing.map((p: unknown) => s(p, Number.MAX_SAFE_INTEGER)).filter(Boolean)])];
     if (Array.isArray(j.threads)) {
-      m.threads = [...m.threads, ...j.threads].map((t: Record<string, unknown>) => {
-        const title = s(t?.title, Number.MAX_SAFE_INTEGER); const prev = old.get(title.toLowerCase());
+      for (const t of j.threads as Record<string, unknown>[]) {
+        const title = s(t?.title, Number.MAX_SAFE_INTEGER);
+        if (!title) continue;
+        const key = title.toLowerCase();
+        const prev = byTitle.get(key);
         const next = s(t?.next, Number.MAX_SAFE_INTEGER), decision = s(t?.decision, Number.MAX_SAFE_INTEGER), status = s(t?.status, 12) || "active";
         const changed = !prev || prev.next !== next || prev.decision !== decision || prev.status !== status;
-        return { id: prev?.id ?? id(), title, status, next, decision, date: changed ? today() : prev!.date };
-      }).filter((t: MemThread) => t.title);
+        byTitle.set(key, { id: prev?.id ?? id(), title, status, next, decision, date: changed ? today() : prev!.date });
+      }
+      m.threads = [...byTitle.values()];
     }
     const recap = s(j.recap, Number.MAX_SAFE_INTEGER);
     if (recap) {
