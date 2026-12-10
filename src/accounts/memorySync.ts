@@ -86,7 +86,8 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
 
     let remote: MemoryPack | null | "unavailable" = null;
     try { remote = await getRemote(); } catch { return "error"; }
-    if (remote === "unavailable") return "unavailable";
+    const accountEndpointUnavailable = remote === "unavailable";
+    if (accountEndpointUnavailable) remote = null;
     // Architect fallback: older quiet memory lives at /admin/memory.
     try {
       await pullArchitectMemory();
@@ -128,7 +129,7 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
         }
       }
     } finally { applying = false; }
-    return "ok";
+    return accountEndpointUnavailable ? "unavailable" : "ok";
   } catch {
     applying = false;
     return "error";
