@@ -73,13 +73,18 @@ export async function pullRemote(): Promise<RemoteChat[] | null> {
   busy = true;
   try {
     const meta = loadMeta(u.id); const out: RemoteChat[] = [];
-    for (let i = 0; i < 20; i++) {
+    while (true) {
+      const previousCursor = String(meta.since || 0) + ":" + (meta.cursorId || "");
       const params = new URLSearchParams({ cursor_at: String(meta.since || 0), cursor_id: meta.cursorId || "" });
       const d = await api<{ now: number; chats: RemoteChat[]; more: boolean; next_cursor?: { srv_at: number; thread_id: string } | null }>("/acct/chats?" + params.toString());
       out.push(...d.chats);
       for (const c of d.chats) { if (c.thread) meta.sent[c.id] = sig(c.thread); else delete meta.sent[c.id]; }
       if (d.next_cursor) { meta.since = d.next_cursor.srv_at; meta.cursorId = d.next_cursor.thread_id; }
       if (!d.more) { meta.backfillComplete = true; break; }
+      const nextCursor = String(meta.since || 0) + ":" + (meta.cursorId || "");
+      if (!d.next_cursor || nextCursor === previousCursor) {
+        throw new Error("Remote archive pagination did not advance; refusing to mark the backfill complete.");
+      }
     }
     // Do not advance the durable cursor until the caller has merged these records into local state.
     if (out.length) { pendingMeta = meta; pendingChanges = out; }
