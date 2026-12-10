@@ -15,8 +15,8 @@ const WEEK = 7 * DAY;
 
 export interface StateOfYou {
   summary: string;              // model-written + user-editable (~150-250 words)
-  vibes: { v: WilsonVibe; ts: number }[];   // last 7 days
-  turns: { ts: number; len: number }[];     // her messages, last 7 days (timestamps + length only)
+  vibes: { v: WilsonVibe; ts: number }[];   // complete retained history; recent windows are derived at read time
+  turns: { ts: number; len: number }[];     // complete retained message activity history (timestamps + length only)
   pending: number;              // user messages since last refresh
   updatedAt: number | null;
   editedByUser?: boolean;
