@@ -136,7 +136,7 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
   }
 }
 
-export async function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> {
+async function pushMemoryPackNow(): Promise<"ok" | "unavailable" | "error"> {
   if (!getToken() || applying) return "unavailable";
   const uid = currentUid();
   if (!uid) return "unavailable";
@@ -157,6 +157,17 @@ export async function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
     }
     return "ok";
   } catch { return "error"; }
+}
+
+let pushInFlight: Promise<"ok" | "unavailable" | "error"> | null = null;
+
+/** Coalesce direct and debounced writes so one edit produces one account request. */
+export function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> {
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  if (!pushInFlight) {
+    pushInFlight = pushMemoryPackNow().finally(() => { pushInFlight = null; });
+  }
+  return pushInFlight;
 }
 
 export function scheduleMemoryPush(): void {
