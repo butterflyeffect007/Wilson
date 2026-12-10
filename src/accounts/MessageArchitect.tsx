@@ -7,6 +7,7 @@ const TOPICS = [["idea", "💡 Idea"], ["bug", "🪲 Bug"], ["question", "❓ Qu
 const ICON: Record<string, string> = { idea: "💡", bug: "🪲", question: "❓", hi: "👋" };
 
 export function MessageArchitect({ user, onClose, context }: { user: AcctUser | null; onClose: () => void; context: string }) {
+  // Jenny asked to tell her what to do and implement it directly into the code
   const [topic, setTopic] = useState<string>(user ? "idea" : "question");
   const [body, setBody] = useState("");
   const [attach, setAttach] = useState(false);
