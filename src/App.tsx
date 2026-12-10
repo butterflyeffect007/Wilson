@@ -866,7 +866,7 @@ export default function App() {
               }
               if (dream) saveProfile({ dream });
               if (clean && settings.longMemory) {
-                void upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch((e) => console.warn("[memory]", e));
+                try { await upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion); await pushMemoryPack(); } catch (e) { console.warn("[memory-save]", e); }
                 const recentMsgs: StoredMessage[] = [...history, { id: "u", role: "user", content, timestamp: "" }, { id: "a", role: "assistant", content: clean, timestamp: "" }];
                 setTimeout(() => void maybeRefreshStateOfYou(adapter, recentMsgs), 1500);
               }
@@ -959,7 +959,7 @@ export default function App() {
           if (dream) saveProfile({ dream });
 
           if (result.finishReason !== "aborted" && clean && settings.longMemory) {
-            void upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion).catch((e) => console.warn("[memory]", e));
+            try { await upsertMemory(summarizeExchange(content, clean, voiceCtxRef.current.name), voiceCtxRef.current.id, voiceCtxRef.current.emotion); await pushMemoryPack(); } catch (e) { console.warn("[memory-save]", e); }
           }
           if (result.finishReason !== "aborted" && clean && speech) speech.finish(stripSourcesForSpeech(clean));
           if (result.finishReason !== "aborted" && clean && settings.longMemory) {
