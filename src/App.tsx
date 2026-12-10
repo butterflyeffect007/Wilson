@@ -35,7 +35,6 @@ import Backdrop from "./components/Backdrop";
 import { OpenRouterAdapter, OpenRouterError } from "./intelligence/OpenRouterAdapter";
 import type { ModelRequest } from "./intelligence";
 import { runToolLoop } from "./omni/oracle";
-import { HARM_STOP_REPLY, seriousHarmStop } from "./omni/harmStop";
 import { generateWithActiveBrain, loadedPack } from "./omni/engine";
 import { linksIn } from "./intelligence/tools";
 import { DEFAULT_WILSON_POLICY, getPreferredEngine } from "./core/wilson/WilsonPolicy";
@@ -661,11 +660,6 @@ export default function App() {
           ...t,
           messages: [...t.messages, { id: newId(), role: "assistant", content: text, timestamp: new Date().toISOString() }],
         }));
-
-      if (seriousHarmStop(content)) {
-        pushAssistant(HARM_STOP_REPLY);
-        return;
-      }
 
       // Architect asking to change Wilson's app/look/code: never fake it in this chat.
       // Open the Terminal and start the real self-fix preview instead.
