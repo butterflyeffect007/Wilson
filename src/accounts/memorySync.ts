@@ -145,11 +145,16 @@ export async function pushMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
   try {
     const pack = gatherLocalPack();
     const result = await putRemote(pack);
-    if (result && result !== "ok") {
+    if (result === null) return "unavailable";
+    if (result !== "ok") {
+      const merged = mergePacks(pack, result);
       applying = true;
-      try { applyLocalPack(mergePacks(pack, result), true); } finally { applying = false; }
+      try { applyLocalPack(merged, true); } finally { applying = false; }
+      const confirmed = await putRemote(merged);
+      if (confirmed === null) return "unavailable";
+      if (confirmed !== "ok") return "error";
     }
-    return result == null ? "unavailable" : "ok";
+    return "ok";
   } catch { return "error"; }
 }
 
