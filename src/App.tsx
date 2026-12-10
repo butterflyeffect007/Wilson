@@ -509,7 +509,13 @@ export default function App() {
         setSoy(loadStateOfYou());
         setQmem(loadQuietMemory());
       }
-      setSyncNote(r === null ? "Sync paused, will retry." : (mem === "ok" ? "Chats and memory saved to your account." : "Chats saved to your account."));
+      setSyncNote(r === null
+        ? "Chat sync paused; Wilson will retry."
+        : mem === "ok"
+          ? "Chats and memory saved to your account."
+          : mem === "unavailable"
+            ? "Chats saved to your account. Account-wide memory storage is unavailable; memory remains on this device."
+            : "Chats saved to your account. Memory synchronization failed and needs to be retried.");
     } catch { setSyncNote("Sync paused, will retry."); }
   }, []);
   useEffect(() => {
