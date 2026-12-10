@@ -41,13 +41,13 @@ let applying = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
-async function getRemote(): Promise<MemoryPack | null> {
+async function getRemote(): Promise<MemoryPack | null | "unavailable"> {
   if (!getToken()) return null;
   try {
     const d = await api<{ memory: MemoryPack | null; updated_at: number }>("/acct/memory");
     return d.memory || null;
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return null;
+    if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return "unavailable";
     throw e;
   }
 }
@@ -84,8 +84,9 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
     }
     setSavedUid(uid);
 
-    let remote: MemoryPack | null = null;
+    let remote: MemoryPack | null | "unavailable" = null;
     try { remote = await getRemote(); } catch { return "error"; }
+    if (remote === "unavailable") return "unavailable";
     // Architect fallback: older quiet memory lives at /admin/memory.
     try {
       await pullArchitectMemory();
@@ -104,16 +105,30 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
         const merged = mergePacks(local, remote);
         applyLocalPack(merged, true);
         if ((local.updatedAt || 0) > (remote.updatedAt || 0) || JSON.stringify(merged.lessons) !== JSON.stringify(remote.lessons || [])) {
-          await putRemote(merged).catch(() => null);
+          const saved = await putRemote(merged);
+          if (saved === null) return "unavailable";
+          if (saved !== "ok") {
+            const reconciled = mergePacks(merged, saved);
+            applyLocalPack(reconciled, true);
+            const confirmed = await putRemote(reconciled);
+            if (confirmed !== "ok") return confirmed === null ? "unavailable" : "error";
+          }
         }
       } else if ((local.lessons.length || local.facts.length || local.quietMemory.updatedAt || local.stateOfYou.updatedAt) && prevUid !== uid && prevUid) {
         // Switched accounts and server is empty: don't upload the previous person's data (already stashed).
         applyLocalPack(local, true);
       } else if (local.lessons.length || local.facts.length || local.quietMemory.updatedAt || local.stateOfYou.updatedAt) {
-        await putRemote(local).catch(() => null);
+        const saved = await putRemote(local);
+        if (saved === null) return "unavailable";
+        if (saved !== "ok") {
+          const reconciled = mergePacks(local, saved);
+          applyLocalPack(reconciled, true);
+          const confirmed = await putRemote(reconciled);
+          if (confirmed !== "ok") return confirmed === null ? "unavailable" : "error";
+        }
       }
     } finally { applying = false; }
-    return remote === null && !getToken() ? "unavailable" : "ok";
+    return "ok";
   } catch {
     applying = false;
     return "error";
