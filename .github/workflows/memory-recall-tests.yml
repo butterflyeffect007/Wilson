@@ -1,0 +1,32 @@
+name: Memory Recall Tests
+
+on:
+  push:
+    paths:
+      - "src/lib/longMemory.ts"
+      - "src/lib/archiveRecall.ts"
+      - "src/lib/memoryTokens.ts"
+      - "src/lib/conversationArchive.ts"
+      - "tests/memory/**"
+      - ".github/workflows/memory-recall-tests.yml"
+  pull_request:
+    paths:
+      - "src/lib/longMemory.ts"
+      - "src/lib/archiveRecall.ts"
+      - "src/lib/memoryTokens.ts"
+      - "src/lib/conversationArchive.ts"
+      - "tests/memory/**"
+      - ".github/workflows/memory-recall-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false tsx
+      - run: npm run test:memory
+      - run: npm run build

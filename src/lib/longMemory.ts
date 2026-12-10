@@ -18,6 +18,7 @@ export interface MemoryItem {
 }
 
 import { isIOS } from "./ortSetup";
+import { memoryTokens } from "./memoryTokens.ts";
 import { getPuckState } from "./puckVoice";
 import { loadConversationArchive } from "./conversationArchive";
 import { searchArchivedThreads } from "./archiveRecall";
@@ -63,7 +64,7 @@ export function speakerMatch(itemSpeaker: string, querySpeaker: string): boolean
 
 const STOP = new Set(["the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "is", "it", "that", "this", "with", "you", "we", "i", "me", "my", "was", "be"]);
 function tokens(s: string): string[] {
-  return s.toLowerCase().split(/[^a-z0-9']+/i).filter((w) => w.length > 2 && !STOP.has(w));
+  return memoryTokens(s).filter((word) => (word.length > 2 || /[^\x00-\x7F]/u.test(word)) && !STOP.has(word));
 }
 
 /** Keyword + recency rank — returns every relevant fact, not an arbitrary top-k. */
@@ -132,7 +133,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 export const listMemories = async (): Promise<MemoryItem[]> => {
   let idb: MemoryItem[] = [];
-  try { idb = await tx<MemoryItem[]>("readonly", (s) => s.getAll() as IDBRequest<MemoryItem[]>); } catch { /* ignore */ }
+  // Retrieval must know when IndexedDB failed; silently returning facts alone can falsely imply a complete search.
+  idb = await tx<MemoryItem[]>("readonly", (s) => s.getAll() as IDBRequest<MemoryItem[]>);
   const byId = new Map<string, MemoryItem>();
   for (const f of loadTextFacts()) byId.set(f.id, { ...f, vec: [] });
   for (const m of idb) byId.set(m.id, { ...byId.get(m.id), ...m });

@@ -1,4 +1,5 @@
 import type { StoredThread } from "../memory/LocalMemory";
+import { memoryTokens } from "./memoryTokens.ts";
 
 export interface ArchiveRecallHit {
   id: string;
@@ -18,8 +19,8 @@ const STOP_WORDS = new Set([
 ]);
 
 function words(value: string): string[] {
-  return [...new Set(value.toLowerCase().split(/[^a-z0-9']+/i)
-    .filter((word) => word.length > 2 && !STOP_WORDS.has(word)))];
+  return [...new Set(memoryTokens(value)
+    .filter((word) => (word.length > 2 || /[^\x00-\x7F]/u.test(word)) && !STOP_WORDS.has(word)))];
 }
 
 function normalize(value: string): string {
