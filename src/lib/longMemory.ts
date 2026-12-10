@@ -18,7 +18,7 @@ export interface MemoryItem {
 }
 
 import { isIOS } from "./ortSetup";
-import { memoryTokens } from "./memoryTokens";
+import { memoryTokens } from "./memoryTokens.ts";
 import { getPuckState } from "./puckVoice";
 import { loadConversationArchive } from "./conversationArchive";
 import { searchArchivedThreads } from "./archiveRecall";
