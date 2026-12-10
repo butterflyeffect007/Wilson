@@ -978,7 +978,7 @@ export default function App() {
             : `${diagnostic.kind} failure · ${diagnostic.configuredProvider}/${diagnostic.configuredModel} · attempt ${diagnostic.attempt}/${diagnostic.maxAttempts}`;
           // Show technical detail only to the verified Architect; everyone else keeps the friendly message.
           const failureText = (isAdmin || cachedIsAdmin())
-            ? `${fe.text}\\n\\n[Architect diagnostic: ${diagnosticText}]`
+            ? `${fe.text}\n\n[Architect diagnostic: ${diagnosticText}]`
             : fe.text;
           // retry only if nothing has streamed yet (avoids duplicated text)
           if (fe.retryable && !raw && attempt < MAX_RETRIES && !abort.signal.aborted) {
