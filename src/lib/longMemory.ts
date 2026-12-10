@@ -39,7 +39,7 @@ export function loadTextFacts(): TextFact[] {
   } catch { return []; }
 }
 export function saveTextFacts(facts: TextFact[]): void {
-  try { localStorage.setItem(FACTS_KEY, JSON.stringify(facts.slice(-200))); } catch { /* quota */ }
+  localStorage.setItem(FACTS_KEY, JSON.stringify(facts));
 }
 export function replaceTextFacts(facts: TextFact[]): void {
   saveTextFacts(facts);
