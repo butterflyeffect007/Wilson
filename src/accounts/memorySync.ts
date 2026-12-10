@@ -84,10 +84,13 @@ export async function pullMemoryPack(): Promise<"ok" | "unavailable" | "error"> 
     }
     setSavedUid(uid);
 
-    let remote: MemoryPack | null | "unavailable" = null;
-    try { remote = await getRemote(); } catch { return "error"; }
-    const accountEndpointUnavailable = remote === "unavailable";
-    if (accountEndpointUnavailable) remote = null;
+    let remote: MemoryPack | null = null;
+    let accountEndpointUnavailable = false;
+    try {
+      const result = await getRemote();
+      if (result === "unavailable") accountEndpointUnavailable = true;
+      else remote = result;
+    } catch { return "error"; }
     // Architect fallback: older quiet memory lives at /admin/memory.
     try {
       await pullArchitectMemory();
