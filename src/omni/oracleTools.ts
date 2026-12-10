@@ -37,8 +37,6 @@ export type OracleToolOpts = {
   image?: Blob | null;
 };
 
-const MAX_QUERY = 240;
-
 export function isArchitectForOracle(explicit?: boolean): boolean {
   if (explicit) return true;
   return cachedIsAdmin() || isE2EArchitect();
@@ -50,7 +48,7 @@ export function detectOracleTools(text: string, opts: { hasImage?: boolean } = {
   const calls: OracleToolCall[] = [];
   const push = (name: OracleToolName, query = t) => {
     if (calls.some((c) => c.name === name)) return;
-    calls.push({ name, query: query.slice(0, MAX_QUERY) });
+    calls.push({ name, query });
   };
 
   if (opts.hasImage || /\b(look at (this|the) (photo|picture|image|shot)|what(?:'s| is) (in|on) (this|the) (photo|picture|image)|describe (this|the) (photo|picture|image)|see this)\b/i.test(t)) {
