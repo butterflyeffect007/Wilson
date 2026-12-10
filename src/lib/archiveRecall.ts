@@ -20,7 +20,7 @@ const STOP_WORDS = new Set([
 
 function words(value: string): string[] {
   return [...new Set(memoryTokens(value)
-    .filter((word) => (word.length > 2 || /[^\\x00-\\x7F]/u.test(word)) && !STOP_WORDS.has(word)))];
+    .filter((word) => (word.length > 2 || /[^\x00-\x7F]/u.test(word)) && !STOP_WORDS.has(word)))];
 }
 
 function normalize(value: string): string {
