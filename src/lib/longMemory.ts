@@ -18,6 +18,7 @@ export interface MemoryItem {
 }
 
 import { isIOS } from "./ortSetup";
+import { memoryTokens } from "./memoryTokens";
 import { getPuckState } from "./puckVoice";
 import { loadConversationArchive } from "./conversationArchive";
 import { searchArchivedThreads } from "./archiveRecall";
@@ -63,7 +64,7 @@ export function speakerMatch(itemSpeaker: string, querySpeaker: string): boolean
 
 const STOP = new Set(["the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "is", "it", "that", "this", "with", "you", "we", "i", "me", "my", "was", "be"]);
 function tokens(s: string): string[] {
-  return s.toLowerCase().split(/[^a-z0-9']+/i).filter((w) => w.length > 2 && !STOP.has(w));
+  return memoryTokens(s).filter((word) => (word.length > 2 || /[^\\x00-\\x7F]/u.test(word)) && !STOP.has(word));
 }
 
 /** Keyword + recency rank — returns every relevant fact, not an arbitrary top-k. */
