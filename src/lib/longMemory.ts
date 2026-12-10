@@ -64,7 +64,7 @@ export function speakerMatch(itemSpeaker: string, querySpeaker: string): boolean
 
 const STOP = new Set(["the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "is", "it", "that", "this", "with", "you", "we", "i", "me", "my", "was", "be"]);
 function tokens(s: string): string[] {
-  return memoryTokens(s).filter((word) => (word.length > 2 || /[^\\x00-\\x7F]/u.test(word)) && !STOP.has(word));
+  return memoryTokens(s).filter((word) => (word.length > 2 || /[^\x00-\x7F]/u.test(word)) && !STOP.has(word));
 }
 
 /** Keyword + recency rank — returns every relevant fact, not an arbitrary top-k. */
