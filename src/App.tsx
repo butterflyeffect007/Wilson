@@ -961,6 +961,25 @@ export default function App() {
           break;
         } catch (err) {
           const fe = friendlyError(err);
+          const diagnostic = {
+            kind: err instanceof OpenRouterError ? "http" : err instanceof TypeError ? "network" : (err instanceof Error ? err.name : "unknown"),
+            status: err instanceof OpenRouterError ? err.status : 0,
+            code: err instanceof OpenRouterError ? err.code ?? null : null,
+            attempt: attempt + 1,
+            maxAttempts: MAX_RETRIES + 1,
+            configuredProvider: engine.provider,
+            configuredModel: engine.model,
+            route: "/v1/chat/completions",
+          };
+          // Diagnostic metadata only: never log prompts, replies, tokens, or authorization headers.
+          console.error("[Wilson completion failure]", diagnostic);
+          const diagnosticText = diagnostic.status
+            ? `HTTP ${diagnostic.status}${diagnostic.code ? ` · ${diagnostic.code}` : ""} · ${diagnostic.configuredProvider}/${diagnostic.configuredModel} · attempt ${diagnostic.attempt}/${diagnostic.maxAttempts}`
+            : `${diagnostic.kind} failure · ${diagnostic.configuredProvider}/${diagnostic.configuredModel} · attempt ${diagnostic.attempt}/${diagnostic.maxAttempts}`;
+          // Show technical detail only to the verified Architect; everyone else keeps the friendly message.
+          const failureText = (isAdmin || cachedIsAdmin())
+            ? `${fe.text}\\n\\n[Architect diagnostic: ${diagnosticText}]`
+            : fe.text;
           // retry only if nothing has streamed yet (avoids duplicated text)
           if (fe.retryable && !raw && attempt < MAX_RETRIES && !abort.signal.aborted) {
             attempt++;
@@ -970,7 +989,7 @@ export default function App() {
           writeAssistant(
             raw
               ? `${stripTagsForDisplay(raw)}\n\n*...connection dropped mid-thought. Ask me to continue and I'll pick it back up.*`
-              : fe.text,
+              : failureText,
           );
           if (fe.retryable && !raw) setLastFailed({ threadId, content });
           break;
