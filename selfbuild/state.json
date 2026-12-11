@@ -5,7 +5,7 @@
       "attempts": 0,
       "lastError": null,
       "status": "proposed",
-      "pr": 71
+      "pr": 145
     },
     "pull-up-intent": {
       "attempts": 0,
@@ -15,17 +15,18 @@
     }
   },
   "lastRun": {
-    "at": "2026-12-10T14:00:38.756Z",
+    "at": "2026-12-11T14:02:23.155Z",
     "trigger": "cron",
-    "ok": false,
+    "ok": true,
     "itemId": "quiet-hours",
-    "error": "Wilson's free model couldn't answer (gemini-3.5-flash-lite said 503).",
-    "needsHelp": false
+    "prNumber": 145,
+    "title": "Quiet hours helper",
+    "model": "gemini-3.5-flash-lite"
   },
-  "cronDay": "2026-12-10",
+  "cronDay": "2026-12-11",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-10T14:00:38.756Z"
+  "updatedAt": "2026-12-11T14:02:23.155Z"
 }
