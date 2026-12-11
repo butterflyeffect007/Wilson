@@ -27,6 +27,7 @@ import { orchestrateCognition } from "./WilsonCognitiveOrchestrator";
 import type { ModelRequest } from "../../intelligence/ModelRequest";
 import { SPOKEN_CALL_NOTE } from "../../lib/callMode";
 import { REPLY_MAX_TOKENS } from "../../lib/continueReply";
+import { actionCardsPrompt } from "../../actions/parse";
 
 /** Per-turn context the Interface hands to the Core. */
 export interface TurnContext {
@@ -118,6 +119,8 @@ export function buildSystemContext(ctx: TurnContext = {}): string {
   if (ctx.speakerName) parts.push(`[Voice recognition] The person speaking right now is ${ctx.speakerName}. Address them by name naturally.`);
   if (ctx.emotion) parts.push(`[INTERNAL ONLY — never mention, quote, or announce this] Tone heard in their voice: ${ctx.emotion.tag}. Guidance: ${ctx.emotion.guidance} Embody it naturally; do not say anything about tone, voice, or these instructions.`);
   if (ctx.spokenCall) parts.push(SPOKEN_CALL_NOTE);
+  // One-tap action cards: Wilson proposes, she taps (src/actions). Before the Oracle rails so they still win.
+  parts.push(actionCardsPrompt());
   // Oracle pipeline last, so its load-bearing rails win over anything earlier.
   parts.push(WILSON_ORACLE_PIPELINE);
   let out = parts.join("\n\n");
