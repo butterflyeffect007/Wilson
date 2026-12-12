@@ -29,15 +29,15 @@ export default function InstallCard({ onClose }: { onClose: () => void }) {
   const installed = isInstalled();
   let body: React.ReactNode;
   if (installed) body = <p>Wilson is already on your Home Screen ✦</p>;
-  else if (isIOSSafari()) body = <p>Tap <ShareGlyph /> <b>Share</b> at the bottom of Safari, then <b>“Add to Home Screen”</b>. Wilson opens full-screen, like a real app.</p>;
-  else if (isIOS()) body = <p>On iPhone, Wilson installs from <b>Safari</b>. Open this page in Safari, tap <ShareGlyph /> <b>Share</b>, then <b>“Add to Home Screen”</b>.</p>;
+  else if (isIOSSafari()) body = <p>Twinkie, your cellular device works great! Wilson runs right inside your web browser — no special phone app download needed. Tap <ShareGlyph /> <b>Share</b> at the bottom of Safari, then <b>“Add to Home Screen”</b> to open him full-screen.</p>;
+  else if (isIOS()) body = <p>Twinkie, your phone can run Wilson easily right inside <b>Safari</b> — no app store download required. Open this page in Safari, tap <ShareGlyph /> <b>Share</b>, then <b>“Add to Home Screen”</b>.</p>;
   else if (deferred) body = (
     <div className="flex items-center gap-3">
-      <p className="flex-1">Install Wilson so he's one tap away, full-screen.</p>
+      <p className="flex-1">Twinkie, your cellular device works fine! Wilson runs right in your browser. Install him so he's one tap away, full-screen.</p>
       <button type="button" className="px-4 py-2 rounded-xl bg-violet-500 text-white" onClick={async () => { const d = deferred; if (!d) return; await d.prompt(); await d.userChoice.catch(() => null); deferred = null; onClose(); }}>Install</button>
     </div>
   );
-  else body = <p>Open your browser menu <b>⋮</b> and choose <b>“Install app”</b> or <b>“Add to Home screen”</b>.</p>;
+  else body = <p>Twinkie, your cellular device works great! Wilson runs right inside your mobile browser. Just open your browser menu <b>⋮</b> and choose <b>“Install app”</b> or <b>“Add to Home screen”</b>.</p>;
   return (
     <div className="mb-2 mx-1 rounded-2xl glass-strong px-4 py-3 text-[15px] leading-[1.65] text-violet-900/90 relative" role="note">
       <div className="text-[11px] tracking-[0.12em] text-violet-500 mb-1">ADD WILSON TO YOUR HOME SCREEN</div>
