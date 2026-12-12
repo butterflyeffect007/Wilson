@@ -12,21 +12,24 @@
       "lastError": null,
       "status": "proposed",
       "pr": 123
+    },
+    "pull-up-links": {
+      "attempts": 1,
+      "lastError": "src/lib/pullUpLinks.ts looks cut off (brackets don't match)."
     }
   },
   "lastRun": {
-    "at": "2026-12-11T14:02:23.155Z",
+    "at": "2026-12-12T14:01:12.666Z",
     "trigger": "cron",
-    "ok": true,
-    "itemId": "quiet-hours",
-    "prNumber": 145,
-    "title": "Quiet hours helper",
-    "model": "gemini-3.5-flash-lite"
+    "ok": false,
+    "itemId": "pull-up-links",
+    "error": "src/lib/pullUpLinks.ts looks cut off (brackets don't match).",
+    "needsHelp": false
   },
-  "cronDay": "2026-12-11",
+  "cronDay": "2026-12-12",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-11T14:02:23.155Z"
+  "updatedAt": "2026-12-12T14:01:12.666Z"
 }
