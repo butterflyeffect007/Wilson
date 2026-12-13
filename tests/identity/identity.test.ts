@@ -51,12 +51,14 @@ test('Architect addendum keeps Jenny, Jobs, and Caitlin; other people get their 
 
   const named = buildAddresseeContext({ isArchitect: false, personName: 'Maya Rose' });
   assert.match(named, /speaking with Maya Rose/);
-  assert.match(named, /They are The Only One in this conversation/);\n  assert.match(named, /not Jenny and not The Architect/);
+  assert.match(named, /They are The Only One in this conversation/);
+  assert.match(named, /not Jenny and not The Architect/);
   assert.equal(/Jobs room/.test(named), false);
   assert.equal(/Caitlin/.test(named), false);
 
   const unknown = buildAddresseeContext({ isArchitect: false, personName: null });
   assert.match(unknown, /has not given their name yet/);
+  assert.match(unknown, /They are The Only One in this conversation/);
   assert.match(unknown, /Never call them Jenny/);
 });
 
