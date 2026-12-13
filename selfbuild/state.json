@@ -15,21 +15,24 @@
     },
     "pull-up-links": {
       "attempts": 1,
-      "lastError": "src/lib/pullUpLinks.ts looks cut off (brackets don't match)."
+      "lastError": null,
+      "status": "proposed",
+      "pr": 152
     }
   },
   "lastRun": {
-    "at": "2026-12-12T14:01:12.666Z",
+    "at": "2026-12-13T14:00:42.915Z",
     "trigger": "cron",
-    "ok": false,
+    "ok": true,
     "itemId": "pull-up-links",
-    "error": "src/lib/pullUpLinks.ts looks cut off (brackets don't match).",
-    "needsHelp": false
+    "prNumber": 152,
+    "title": "Add free link builder for pull it up",
+    "model": "gemini-3.5-flash-lite"
   },
-  "cronDay": "2026-12-12",
+  "cronDay": "2026-12-13",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-12T14:01:12.666Z"
+  "updatedAt": "2026-12-13T14:00:42.915Z"
 }
