@@ -35,9 +35,12 @@ test('resolveCompanionName: unknown visitor is not called Jenny', () => {
   assert.equal(resolveCompanionName({ isArchitect: false, displayName: 'Sam' }), 'Sam');
 });
 
-test('base identity no longer says the current user is The Only One', () => {
-  assert.equal(/The user is "The Only One"/.test(WILSON_SYSTEM_CONTEXT), false);
-  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny is The Architect and The Only One/);
+test('The Only One is always the current user; Jenny remains the original Architect', () => {
+  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny Cox/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny.*The Architect/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /The Only One is not Jenny's exclusive title/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /whoever is speaking with you now/);
+  assert.equal(/Jenny is The Architect and The Only One/.test(WILSON_SYSTEM_CONTEXT), false);
   assert.equal(/Jobs room/.test(WILSON_SYSTEM_CONTEXT), false);
 });
 
@@ -48,12 +51,14 @@ test('Architect addendum keeps Jenny, Jobs, and Caitlin; other people get their 
 
   const named = buildAddresseeContext({ isArchitect: false, personName: 'Maya Rose' });
   assert.match(named, /speaking with Maya Rose/);
-  assert.match(named, /not Jenny, not The Architect, and not The Only One/);
+  assert.match(named, /They are The Only One in this conversation/);
+  assert.match(named, /not Jenny and not The Architect/);
   assert.equal(/Jobs room/.test(named), false);
   assert.equal(/Caitlin/.test(named), false);
 
   const unknown = buildAddresseeContext({ isArchitect: false, personName: null });
   assert.match(unknown, /has not given their name yet/);
+  assert.match(unknown, /They are The Only One in this conversation/);
   assert.match(unknown, /Never call them Jenny/);
 });
 
