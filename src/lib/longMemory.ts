@@ -245,6 +245,7 @@ export async function searchMemories(
   const factHits = new Map<string, MemoryItem>();
   const initialItems = idb;
   for (const hit of rankMemoriesText(initialItems, text, speakerId)) {
+    if (hit.source === "conversation") continue;
     factHits.set(hit.id, { ...hit, source: hit.source || "fact" });
   }
   // Reuse the existing model only after it is loaded; never interrupt iPhone voice startup.
