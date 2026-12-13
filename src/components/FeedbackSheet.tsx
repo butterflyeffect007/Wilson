@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { sendFeedback, type FeedbackType } from "../lib/beta";
+import { api, errText } from "../accounts/api";
 
 export interface FeedbackTarget { type: FeedbackType; reply?: string; context?: string; pickType?: boolean }
 
@@ -12,8 +13,16 @@ export default function FeedbackSheet({ target, onClose }: { target: FeedbackTar
   const canSend = target.reply ? true : text.trim().length > 0;
   const submit = async () => {
     setState("sending");
-    const r = await sendFeedback({ type, message: text.trim(), reply: target.reply, context: target.context });
-    if (r.ok) { setState("sent"); setTimeout(onClose, 1200); } else setState(r.error || "Couldn't send");
+    const message = text.trim() || "Feedback on a Wilson reply.";
+    const topic = type === "suggestion" ? "idea" : type === "problem" ? "bug" : "hi";
+    try {
+      // Put feedback in the same Architect inbox as direct user messages.
+      await api("/acct/message", { body: { topic, body: message, context: target.reply || target.context || undefined } });
+      // Keep the existing telemetry report as a secondary record.
+      void sendFeedback({ type, message: text.trim(), reply: target.reply, context: target.context });
+      setState("sent");
+      setTimeout(onClose, 1200);
+    } catch (e) { setState(errText(e)); }
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-violet-950/20" onClick={onClose}>
