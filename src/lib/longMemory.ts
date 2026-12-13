@@ -190,7 +190,9 @@ async function indexArchiveChunks(
   currentItems: MemoryItem[],
 ): Promise<{ items: MemoryItem[]; complete: boolean }> {
   const chunks = buildArchiveSemanticChunks(threads, ownerId);
-  const indexed = new Map(currentItems.filter((item) => item.source === "conversation").map((item) => [item.id, item]));
+  const ownerPrefix = `archive-vector:${encodeURIComponent(ownerId)}:`;
+  const activeThreadIds = new Set(threads.map((thread) => thread.id));
+  const indexed = new Map(currentItems.filter((item) => item.source === "conversation" && item.id.startsWith(ownerPrefix) && activeThreadIds.has(item.threadId || "")).map((item) => [item.id, item]));
   const pending = chunks.filter((chunk) => {
     const previous = indexed.get(chunk.id);
     return !previous || previous.text !== chunk.text || !previous.vec?.length;
