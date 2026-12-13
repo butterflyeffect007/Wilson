@@ -224,6 +224,7 @@ export interface MemoryRetrievalResult {
   archiveThreadsSearched: number;
   backfillComplete: boolean;
   semanticIndexComplete: boolean;
+  semanticSearchAvailable: boolean;
   error?: string;
 }
 
@@ -264,6 +265,7 @@ export async function searchMemories(
   let archiveThreadsSearched = 0;
   let archiveError: string | undefined;
   let semanticIndexComplete = false;
+  const semanticSearchAvailable = !!queryVector;
   const archiveHits: MemoryItem[] = [];
   const semanticArchiveHits: MemoryItem[] = [];
   try {
@@ -324,10 +326,11 @@ export async function searchMemories(
     ...(facts.length || idb.length ? ["fact-index"] : []),
     ...(archiveReady ? ["conversation-archive-keyword"] : []),
     ...(semanticIndexComplete ? ["conversation-archive-semantic"] : []),
+    ...(semanticSearchAvailable ? ["semantic-query-vector"] : []),
   ];
   let status: MemoryRetrievalStatus;
   if (!archiveReady && !selected.length) status = "FAILED";
-  else if (!archiveReady || !backfillComplete || factStoreFailed || !semanticIndexComplete) status = "INCOMPLETE";
+  else if (!archiveReady || !backfillComplete || factStoreFailed || !semanticIndexComplete || (archiveThreadsSearched > 0 && !semanticSearchAvailable)) status = "INCOMPLETE";
   else status = selected.length ? "FOUND" : "NOT_FOUND";
 
   return {
@@ -337,6 +340,7 @@ export async function searchMemories(
     archiveThreadsSearched,
     backfillComplete,
     semanticIndexComplete,
+    semanticSearchAvailable,
     ...(archiveError ? { error: archiveError } : {}),
   };
 }
