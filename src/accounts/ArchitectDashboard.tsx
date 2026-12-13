@@ -51,7 +51,7 @@ function Spark({ series }: { series: { day: string; chats: number }[] }) {
 }
 
 export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("inbox");
   const [ov, setOv] = useState<Overview | null>(null);
   const [lat, setLat] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
   const loadFlags = useCallback(() => api<{ flags: Flags; banner: { text: string; until: number } | null }>("/arch/flags").then((d) => { setFlags(d.flags); setBanner(d.banner && d.banner.until > Date.now() ? d.banner : null); }).catch((e) => setErr(errText(e))), []);
 
   useEffect(() => { void loadOv(); void loadBeta(); void loadInbox(); void loadUsers(); void loadFlags(); }, [loadOv, loadBeta, loadInbox, loadUsers, loadFlags]);
-  useEffect(() => { const t = window.setInterval(() => { if (document.visibilityState === "visible") void loadOv(); }, 60000); return () => clearInterval(t); }, [loadOv]);
+  useEffect(() => { const t = window.setInterval(() => { if (document.visibilityState === "visible") { void loadOv(); void loadInbox(); } }, 30000); return () => clearInterval(t); }, [loadOv, loadInbox]);
 
   const inboxCount = (inbox?.messages.filter((m) => m.status === "new").length ?? 0) + (inbox?.reports.filter((r) => r.status === "open").length ?? 0);
   const p = ov?.people;
@@ -86,7 +86,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
         <div className="soft small" style={{ marginTop: 3 }}>Only you can see this dashboard.{user ? ` Signed in as ${user.username}.` : ""}</div>
       </div>
       <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
-        {(["overview", "users", "inbox", "controls"] as Tab[]).map((t) => (
+        {(["inbox", "overview", "users", "controls"] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t === "inbox" ? `Inbox${inboxCount ? ` · ${inboxCount}` : ""}` : t[0].toUpperCase() + t.slice(1)}
           </button>
