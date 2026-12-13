@@ -3,7 +3,7 @@ import { isE2EArchitect } from "./access";
 
 const WILSON_PROXY_URL: string =
   ((import.meta.env.VITE_WILSON_PROXY_URL as string | undefined)?.trim()) ||
-  "https://wilson-proxy.butterflyeffect007.workers.dev";
+  "https://wilson-proxy.butterfly-effect.workers.dev";
 
 const STORE = "wilson_selffix_state";
 
