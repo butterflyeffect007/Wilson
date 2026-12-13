@@ -3,7 +3,6 @@ import { Markdown } from "./components/Markdown";
 import { copyText } from "./lib/clipboard";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import InstallCard, { isInstalled } from "./components/InstallCard";
-import { AdminPanel } from "./components/AdminPanel";
 import { cachedIsAdmin, verifyAdmin, nightlyOptIn, setNightlyOptIn, syncLoops, fetchUnseenNote, markNoteSeen } from "./lib/admin";
 import { emitRipple } from "./lib/listeningBus";
 import { useDebouncedSave } from "./lib/useDebouncedSave";
@@ -159,7 +158,6 @@ export default function App() {
     return () => { window.removeEventListener("unhandledrejection", onRej); window.removeEventListener("error", onErr); window.removeEventListener("offline", onOff); window.removeEventListener("online", onOn); };
   }, []);
   const [isAdmin, setIsAdmin] = useState<boolean>(() => cachedIsAdmin());
-  const [showAdmin, setShowAdmin] = useState(false);
   useEffect(() => { if (cachedIsAdmin()) void verifyAdmin().then((ok) => { if (ok !== null) setIsAdmin(ok); }); }, []);
   const anchorTurnRef = useRef(0);
   const wakeSpeakRef = useRef(false);
@@ -182,7 +180,7 @@ export default function App() {
     const handle = (href: string) => {
       const open = new URL(href, location.href).searchParams.get("open");
       if (open === "reminders") { setOrgTab("reminders"); setDueBanner([]); }
-      if (open === "admin" && cachedIsAdmin()) setShowAdmin(true);
+      if (open === "admin" && cachedIsAdmin()) location.hash = "#architect";
       if (open === "note") void fetchUnseenNote().then((n) => n && setAwayNote(n));
     };
     if (/[?&]open=/.test(location.search)) { handle(location.href); const u = new URL(location.href); u.searchParams.delete("open"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
@@ -1236,7 +1234,6 @@ export default function App() {
         </div>
       )}
       {feedback && <ErrorBoundary label="feedback" compact><FeedbackSheet target={feedback} onClose={() => setFeedback(null)} /></ErrorBoundary>}
-      {showAdmin && isAdmin && <ErrorBoundary label="Architect view"><AdminPanel messages={activeThread?.messages ?? []} busy={busy} onSend={(x) => void sendMessage(x)} onClose={() => setShowAdmin(false)} onSignOut={() => { setIsAdmin(false); setShowAdmin(false); }} onDashboard={() => { setShowAdmin(false); location.hash = "#architect"; }} /></ErrorBoundary>}
       {awayNote && (
         <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[55] w-[min(92vw,30rem)] glass-strong rounded-2xl px-4 py-3 shadow-lg text-[15px] leading-[1.65] text-violet-950/90">
           <div className="text-[11px] tracking-[0.12em] text-violet-500 mb-1">WHILE YOU WERE AWAY</div>
@@ -1324,7 +1321,7 @@ export default function App() {
                 <button type="button" onClick={() => { setSidebarOpen(false); setFeedback({ type: "problem" }); }} className="w-full flex items-center justify-center gap-2 rounded-xl py-2 bg-white/50 text-violet-800 text-[13px]"><MessageSquareWarning className="w-4 h-4" />Send feedback to Jenny</button>
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={() => { setSidebarOpen(false); setShowSettings(true); }} className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 bg-white/50 text-violet-800 text-[14px]"><SettingsIcon className="w-4 h-4" />Settings</button>
-                  <button type="button" onClick={() => { setSidebarOpen(false); if (isAdmin) setShowAdmin(true); else location.hash = acctUser ? "#account" : "#signin"; }} className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 bg-white/50 text-violet-800 text-[14px] min-w-0"><span className="truncate">{isAdmin ? "✦ Architect access" : acctUser ? `👤 ${acctUser.username}` : "Sign in"}</span></button>
+                  <button type="button" onClick={() => { setSidebarOpen(false); if (isArchitectUser) location.hash = "#architect"; else location.hash = acctUser ? "#account" : "#signin"; }} className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 bg-white/50 text-violet-800 text-[14px] min-w-0"><span className="truncate">{isArchitectUser ? "✦ Architect Dashboard" : acctUser ? `👤 ${acctUser.username}` : "Sign in"}</span></button>
                 </div>
                 <button type="button" onClick={() => { setSidebarOpen(false); doShare(); }} className="mt-2 w-full flex items-center justify-center gap-2 rounded-xl py-2.5 bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-amber-400/20 text-violet-800 text-[14px]"><Gift className="w-4 h-4" />Share Wilson with a friend{stars > 0 ? ` · ✦${stars}` : ""}</button>
                 <a href={CASH_APP_URL} target="_blank" rel="noopener" onClick={() => setSidebarOpen(false)} className="mt-2 w-full flex items-center justify-center gap-2 rounded-xl py-2.5 bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-amber-400/20 text-violet-800 text-[14px]">☕ Buy Wilson a coffee</a>
@@ -1458,8 +1455,8 @@ export default function App() {
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                 {theme === "dark" ? "Light theme" : "Dark theme"}
               </button>
-              {isAdmin && (
-                <button type="button" onClick={() => { setMoreOpen(false); setShowAdmin(true); }} className="wl-more-item">
+              {isArchitectUser && (
+                <button type="button" onClick={() => { setMoreOpen(false); location.hash = "#architect"; }} className="wl-more-item">
                   <Sparkles className="w-4 h-4" /> Architect
                 </button>
               )}
@@ -1518,11 +1515,10 @@ export default function App() {
                   <a href={CASH_APP_URL} target="_blank" rel="noopener" className="text-violet-700 hover:underline" onClick={() => setShowSettings(false)}>☕ Buy Wilson a coffee</a>
                 </div>
               </div>
-              {isAdmin && (
+              {isArchitectUser && (
                 <div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => { setShowSettings(false); setShowAdmin(true); }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">Open Architect view</button>
-                    <button type="button" onClick={() => { setShowSettings(false); location.hash = "#architect"; }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">🛡 Dashboard</button>
+                    <button type="button" onClick={() => { setShowSettings(false); location.hash = "#architect"; }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">🛡 Architect Dashboard</button>
                     <button type="button" onClick={() => { setShowSettings(false); openTerminalHash(); }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">Wilson's Terminal</button>
                   </div>
                   <label className="flex items-start gap-2 text-[12px] text-violet-800/80 mt-2">
@@ -1535,8 +1531,7 @@ export default function App() {
 
               <div className="space-y-1.5">
                 <button type="button" onClick={() => { setExportNote("Preparing…"); void downloadChatExport(threadsRef.current).then((n) => setExportNote(n ? `Saved ${n} chat${n === 1 ? "" : "s"} from this device.` : "No chats on this device yet.")).catch(() => setExportNote("Couldn't export — try again.")); }} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800"><Download className="w-4 h-4" />Export my chats</button>
-                <button type="button" onClick={() => { import("./payloads").then(p => { const blob = new Blob([JSON.stringify({ solanaTransactionPayload: p.solanaTransactionPayload, walletTransactionPayload: p.walletTransactionPayload }, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "solana-payloads.json"; a.click(); URL.revokeObjectURL(url); setExportNote("Downloaded payloads."); }); }} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800"><Download className="w-4 h-4" />Download solanaTransactionPayload &amp; walletTransactionPayload</button>
-                <p className="text-[11px] text-violet-700/70">{exportNote ?? "Downloads every chat on this device as one file. Nothing is uploaded."}</p>
+                                <p className="text-[11px] text-violet-700/70">{exportNote ?? "Downloads every chat on this device as one file. Nothing is uploaded."}</p>
               </div>
 
               <div className="space-y-1.5">
