@@ -290,7 +290,9 @@ export async function searchMemories(
       }
     } else {
       const chunks = buildArchiveSemanticChunks(archive.threads, ownerId);
-      const existing = new Map(idb.filter((item) => item.source === "conversation").map((item) => [item.id, item]));
+      const ownerPrefix = `archive-vector:${encodeURIComponent(ownerId)}:`;
+      const activeThreadIds = new Set(archive.threads.map((thread) => thread.id));
+      const existing = new Map(idb.filter((item) => item.source === "conversation" && item.id.startsWith(ownerPrefix) && activeThreadIds.has(item.threadId || "")).map((item) => [item.id, item]));
       semanticIndexComplete = chunks.every((chunk) => {
         const item = existing.get(chunk.id);
         return !!item && item.text === chunk.text && item.vec.length > 0;
