@@ -31,7 +31,7 @@ export function buildArchiveSemanticChunks(
           const role = message.role === "user" ? "User" : "Wilson";
           return `${role}: ${message.content || ""}`;
         }),
-      ].join("\\n");
+      ].join("\n");
       if (!text.trim()) continue;
       const last = window[window.length - 1];
       const id = [
