@@ -44,6 +44,9 @@ jobs:
       - name: Test conversation preservation
         run: node --experimental-strip-types --test tests/memory/threadSignature.test.ts tests/memory/conversationArchive.test.ts tests/memory/localMemoryScope.test.ts tests/memory/archiveRecall.test.ts
 
+      - name: Test identity and current-user separation
+        run: node --experimental-strip-types --test tests/identity/identity.test.ts
+
       - name: Build
         run: npm run build
         env:
