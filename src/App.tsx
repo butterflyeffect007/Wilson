@@ -1457,7 +1457,7 @@ export default function App() {
               </button>
               {isArchitectUser && (
                 <button type="button" onClick={() => { setMoreOpen(false); location.hash = "#architect"; }} className="wl-more-item">
-                  <Sparkles className="w-4 h-4" /> Architect
+                  <Sparkles className="w-4 h-4" /> Architect Dashboard
                 </button>
               )}
               <button type="button" onClick={() => setFieldOpen((v) => !v)} className="wl-more-item" aria-expanded={fieldOpen}>
@@ -1531,7 +1531,7 @@ export default function App() {
 
               <div className="space-y-1.5">
                 <button type="button" onClick={() => { setExportNote("Preparing…"); void downloadChatExport(threadsRef.current).then((n) => setExportNote(n ? `Saved ${n} chat${n === 1 ? "" : "s"} from this device.` : "No chats on this device yet.")).catch(() => setExportNote("Couldn't export — try again.")); }} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800"><Download className="w-4 h-4" />Export my chats</button>
-                                <p className="text-[11px] text-violet-700/70">{exportNote ?? "Downloads every chat on this device as one file. Nothing is uploaded."}</p>
+                <p className="text-[11px] text-violet-700/70">{exportNote ?? "Downloads every chat on this device as one file. Nothing is uploaded."}</p>
               </div>
 
               <div className="space-y-1.5">
