@@ -22,6 +22,7 @@ import { memoryTokens } from "./memoryTokens.ts";
 import { getPuckState } from "./puckVoice";
 import { loadConversationArchive } from "./conversationArchive";
 import { searchArchivedThreads } from "./archiveRecall";
+import { buildArchiveSemanticChunks } from "./archiveSemantic";
 import { isRemoteArchiveBackfillComplete } from "../accounts/sync";
 
 const MODEL = "Xenova/all-MiniLM-L6-v2";
@@ -179,6 +180,42 @@ export function rankMemories(items: MemoryItem[], q: number[], speakerId: string
     .map(({ m, s }) => ({ ...m, score: s }));
 }
 
+
+const ARCHIVE_INDEX_BATCH = 8;
+
+/** Embed a small number of archive windows per turn; never start the model while iPhone voice is loading. */
+async function indexArchiveChunks(
+  threads: import("../memory/LocalMemory").StoredThread[],
+  ownerId: string,
+  currentItems: MemoryItem[],
+): Promise<{ items: MemoryItem[]; complete: boolean }> {
+  const chunks = buildArchiveSemanticChunks(threads, ownerId);
+  const ownerPrefix = `archive-vector:${encodeURIComponent(ownerId)}:`;
+  const activeThreadIds = new Set(threads.map((thread) => thread.id));
+  const indexed = new Map(currentItems.filter((item) => item.source === "conversation" && item.id.startsWith(ownerPrefix) && activeThreadIds.has(item.threadId || "")).map((item) => [item.id, item]));
+  const pending = chunks.filter((chunk) => {
+    const previous = indexed.get(chunk.id);
+    return !previous || previous.text !== chunk.text || !previous.vec?.length;
+  });
+
+  for (const chunk of pending.slice(0, ARCHIVE_INDEX_BATCH)) {
+    try {
+      const item: MemoryItem = { ...chunk, vec: await embedText(chunk.text) };
+      await tx("readwrite", (store) => store.put(item));
+      indexed.set(item.id, item);
+    } catch {
+      break;
+    }
+  }
+
+  const complete = chunks.every((chunk) => {
+    const item = indexed.get(chunk.id);
+    return !!item && item.text === chunk.text && item.vec.length > 0;
+  });
+  const nonArchive = currentItems.filter((item) => item.source !== "conversation");
+  return { items: [...nonArchive, ...indexed.values()], complete };
+}
+
 export type MemoryRetrievalStatus = "FOUND" | "NOT_FOUND" | "INCOMPLETE" | "FAILED";
 export interface MemoryRetrievalResult {
   items: MemoryItem[];
@@ -186,6 +223,8 @@ export interface MemoryRetrievalResult {
   sources: string[];
   archiveThreadsSearched: number;
   backfillComplete: boolean;
+  semanticIndexComplete: boolean;
+  semanticSearchAvailable: boolean;
   error?: string;
 }
 
@@ -202,25 +241,22 @@ export async function searchMemories(
   let factStoreFailed = false;
   try { idb = await listMemories(); } catch { factStoreFailed = true; }
 
-  const byId = new Map<string, MemoryItem>();
-  for (const f of facts) byId.set(f.id, { ...f, vec: [] });
-  for (const m of idb) byId.set(m.id, { ...byId.get(m.id), ...m, text: m.text || byId.get(m.id)?.text || "" });
-  const items = [...byId.values()];
-
+  let queryVector: number[] | null = null;
   const factHits = new Map<string, MemoryItem>();
-  for (const hit of rankMemoriesText(items, text, speakerId)) {
-    factHits.set(hit.id, { ...hit, source: "fact" });
+  const initialItems = idb;
+  for (const hit of rankMemoriesText(initialItems, text, speakerId)) {
+    if (hit.source === "conversation") continue;
+    factHits.set(hit.id, { ...hit, source: hit.source || "fact" });
   }
-
-  // iPhone does not start a new embedding model mid-send; use vectors only when already loaded.
+  // Reuse the existing model only after it is loaded; never interrupt iPhone voice startup.
   if (extractorReady()) {
     try {
-      const queryVector = await embedText(text);
-      const withVec = rankMemories(items, queryVector, speakerId);
-      for (const hit of withVec) {
+      queryVector = await embedText(text);
+      for (const hit of rankMemories(initialItems, queryVector, speakerId)) {
+        if (hit.source === "conversation") continue;
         const previous = factHits.get(hit.id);
         if (!previous || (hit.score ?? 0) > (previous.score ?? 0)) {
-          factHits.set(hit.id, { ...previous, ...hit, source: "fact" });
+          factHits.set(hit.id, { ...previous, ...hit, source: hit.source || "fact" });
         }
       }
     } catch { /* keyword retrieval remains available */ }
@@ -229,30 +265,47 @@ export async function searchMemories(
   let archiveReady = false;
   let archiveThreadsSearched = 0;
   let archiveError: string | undefined;
+  let semanticIndexComplete = false;
+  const semanticSearchAvailable = !!queryVector;
   const archiveHits: MemoryItem[] = [];
+  const semanticArchiveHits: MemoryItem[] = [];
   try {
     const archive = await loadConversationArchive(ownerId);
     archiveReady = true;
     archiveThreadsSearched = archive.threads.length;
+
     for (const hit of searchArchivedThreads(archive.threads, text, MEMORY_CONTEXT_BUDGET)) {
       archiveHits.push({
-        id: hit.id,
-        text: hit.text,
-        speakerId: "default",
-        emotion: null,
-        ts: hit.ts,
-        vec: [],
-        score: hit.score,
-        source: "conversation",
-        threadId: hit.threadId,
-        threadTitle: hit.threadTitle,
+        id: hit.id, text: hit.text, speakerId: "default", emotion: null,
+        ts: hit.ts, vec: [], score: hit.score, source: "conversation",
+        threadId: hit.threadId, threadTitle: hit.threadTitle,
+      });
+    }
+
+    if (queryVector && !factStoreFailed) {
+      const indexed = await indexArchiveChunks(archive.threads, ownerId, idb);
+      idb = indexed.items;
+      semanticIndexComplete = indexed.complete;
+      const lexicalThreadIds = new Set(archiveHits.map((hit) => hit.threadId));
+      for (const hit of rankMemories(idb, queryVector, "default", 0.36)) {
+        if (hit.source !== "conversation" || !hit.threadId || lexicalThreadIds.has(hit.threadId)) continue;
+        semanticArchiveHits.push(hit);
+      }
+    } else {
+      const chunks = buildArchiveSemanticChunks(archive.threads, ownerId);
+      const ownerPrefix = `archive-vector:${encodeURIComponent(ownerId)}:`;
+      const activeThreadIds = new Set(archive.threads.map((thread) => thread.id));
+      const existing = new Map(idb.filter((item) => item.source === "conversation" && item.id.startsWith(ownerPrefix) && activeThreadIds.has(item.threadId || "")).map((item) => [item.id, item]));
+      semanticIndexComplete = chunks.every((chunk) => {
+        const item = existing.get(chunk.id);
+        return !!item && item.text === chunk.text && item.vec.length > 0;
       });
     }
   } catch (error) {
     archiveError = error instanceof Error ? error.message : String(error);
   }
 
-  const combined = [...factHits.values(), ...archiveHits];
+  const combined = [...factHits.values(), ...archiveHits, ...semanticArchiveHits];
   combined.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.ts.localeCompare(a.ts));
 
   const selected: MemoryItem[] = [];
@@ -272,11 +325,13 @@ export async function searchMemories(
   const backfillComplete = isRemoteArchiveBackfillComplete(ownerId);
   const sources = [
     ...(facts.length || idb.length ? ["fact-index"] : []),
-    ...(archiveReady ? ["conversation-archive"] : []),
+    ...(archiveReady ? ["conversation-archive-keyword"] : []),
+    ...(semanticIndexComplete ? ["conversation-archive-semantic"] : []),
+    ...(semanticSearchAvailable ? ["semantic-query-vector"] : []),
   ];
   let status: MemoryRetrievalStatus;
   if (!archiveReady && !selected.length) status = "FAILED";
-  else if (!archiveReady || !backfillComplete || factStoreFailed) status = "INCOMPLETE";
+  else if (!archiveReady || !backfillComplete || factStoreFailed || !semanticIndexComplete || (archiveThreadsSearched > 0 && !semanticSearchAvailable)) status = "INCOMPLETE";
   else status = selected.length ? "FOUND" : "NOT_FOUND";
 
   return {
@@ -285,6 +340,8 @@ export async function searchMemories(
     sources,
     archiveThreadsSearched,
     backfillComplete,
+    semanticIndexComplete,
+    semanticSearchAvailable,
     ...(archiveError ? { error: archiveError } : {}),
   };
 }
