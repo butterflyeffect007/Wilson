@@ -703,7 +703,7 @@ export default function App() {
           const recall = await searchMemories(content, voiceCtxRef.current.id, getUser()?.id ?? "device");
           recalled = recall.items.map((hit) => `(${hit.ts.slice(0, 10)}) ${hit.text}`);
           if (recall.status === "INCOMPLETE") {
-            recalled.push("[MEMORY STATUS: INCOMPLETE — some account conversations may still be syncing or a local memory source could not be read. Do not treat missing matches as proof that the user never said something.]");
+            recalled.push("[MEMORY STATUS: INCOMPLETE — account archive backfill, semantic indexing, or a local memory source is not yet complete. Do not treat missing matches as proof that the user never said something.]");
           } else if (recall.status === "FAILED") {
             recalled.push("[MEMORY STATUS: FAILED — the conversation archive could not be searched. Do not claim that no prior memory exists.]");
           } else if (recall.status === "NOT_FOUND") {
