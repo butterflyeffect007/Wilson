@@ -65,27 +65,52 @@ export class OpenRouterAdapter implements ModelAdapter {
     this.defaultModel = defaultModel;
   }
 
+  private buildMessages(request: ModelRequest): ChatMsg[] {
+    // Keep the client in lockstep with src/caps.js in the private Worker.
+    // The Worker accepts at most 32 messages, 8,000 chars per user/assistant
+    // message, and 80,000 total message chars. Use 7,800-char chunks as margin.
+    const MAX_MESSAGES = 32;
+    const MAX_BODY_CHARS = 80_000;
+    const chunk = (value: string): string[] => {
+      const out: string[] = [];
+      for (let offset = 0; offset < value.length; offset += SYSTEM_MSG_MAX) {
+        out.push(value.slice(offset, offset + SYSTEM_MSG_MAX));
+      }
+      return out.length ? out : [""];
+    };
+
+    const system = splitSystemContext(request.systemContext).map((content) => ({ role: "system" as const, content }));
+    const current = chunk(String(request.userInput ?? "")).map((content) => ({ role: "user" as const, content }));
+    let totalChars = [...system, ...current].reduce((n, m) => n + m.content.length, 0);
+    if (system.length + current.length > MAX_MESSAGES || totalChars > MAX_BODY_CHARS) {
+      throw new OpenRouterError(
+        "The current message and Wilson's system context exceed the chat gateway's request limits.",
+        413,
+        "wilson_request_too_large",
+        "This message is too large to send together with Wilson's full operating context. Nothing was sent; shorten the current message and try again.",
+      );
+    }
+
+    // Keep the newest contiguous history that fits. Older context is already
+    // represented by Wilson's thread recap and local/archive memory.
+    const kept: ChatMsg[] = [];
+    const history = request.conversation ?? [];
+    for (let i = history.length - 1; i >= 0; i--) {
+      const message = history[i];
+      if (message.role !== "system" && message.role !== "user" && message.role !== "assistant") continue;
+      const parts = chunk(String(message.content ?? "")).map((content) => ({ role: message.role as ChatMsg["role"], content }));
+      const nextCount = system.length + kept.length + parts.length + current.length;
+      const nextChars = totalChars + parts.reduce((n, part) => n + part.content.length, 0);
+      if (nextCount > MAX_MESSAGES || nextChars > MAX_BODY_CHARS) break;
+      kept.unshift(...parts);
+      totalChars = nextChars;
+    }
+    return [...system, ...kept, ...current];
+  }
+
   private buildBody(request: ModelRequest, stream: boolean): Record<string, unknown> {
     const model = (request.metadata?.model as string | undefined) ?? this.defaultModel;
-    const messages: ChatMsg[] = [];
-    for (const chunk of splitSystemContext(request.systemContext)) messages.push({ role: "system", content: chunk });
-    // The Wilson Worker rejects any individual message over its 8,000-character
-    // ingress limit (HTTP 413). System context was already split, but historical
-    // conversation turns and the current user input were not. Split every message
-    // without dropping or rewriting content so long turns cannot take down chat.
-    const appendBounded = (role: ChatMsg["role"], content: string) => {
-      const value = String(content ?? "");
-      if (!value) { messages.push({ role, content: "" }); return; }
-      for (let offset = 0; offset < value.length; offset += SYSTEM_MSG_MAX) {
-        messages.push({ role, content: value.slice(offset, offset + SYSTEM_MSG_MAX) });
-      }
-    };
-    for (const m of request.conversation ?? []) {
-      if (m.role === "system" || m.role === "user" || m.role === "assistant") {
-        appendBounded(m.role, m.content);
-      }
-    }
-    appendBounded("user", request.userInput);
+    const messages = this.buildMessages(request);
 
     const body: Record<string, unknown> = { model, messages, stream };
     // Background task marker for the Wilson proxy (it strips it; no stats/extra context on those calls).
@@ -120,8 +145,9 @@ export class OpenRouterAdapter implements ModelAdapter {
     let detail = "", code: string | undefined;
     try {
       const data = await response.json();
-      detail = data?.error?.message ?? "";
-      code = typeof data?.error?.code === "string" ? data.error.code : undefined;
+      const error = data?.error;
+      detail = typeof error === "string" ? error : (error?.message ?? data?.message ?? "");
+      code = typeof error?.code === "string" ? error.code : undefined;
     } catch {
       /* ignore */
     }
@@ -129,7 +155,7 @@ export class OpenRouterAdapter implements ModelAdapter {
       `OpenRouter ${response.status}${detail ? ` — ${detail}` : ""}`,
       response.status,
       code,
-      code === "wilson_cap" ? detail : undefined,
+      code === "wilson_cap" || response.status === 413 ? detail : undefined,
     );
   }
 
