@@ -3,7 +3,7 @@ import { storedAdminKey } from "../lib/admin";
 
 const WILSON_PROXY_URL: string =
   ((import.meta.env.VITE_WILSON_PROXY_URL as string | undefined)?.trim()) ||
-  "https://wilson-proxy.butterfly-effect.workers.dev";
+  "https://wilson-proxy.butterflyeffect007.workers.dev";
 
 export const ROOT_STORE = "wilson_root_shell_runs";
 export const MAX_CMD = 4000;
