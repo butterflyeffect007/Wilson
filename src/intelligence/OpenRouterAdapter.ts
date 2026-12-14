@@ -155,7 +155,7 @@ export class OpenRouterAdapter implements ModelAdapter {
       `OpenRouter ${response.status}${detail ? ` — ${detail}` : ""}`,
       response.status,
       code,
-      code === "wilson_cap" ? detail : undefined,
+      code === "wilson_cap" || response.status === 413 ? detail : undefined,
     );
   }
 
