@@ -72,7 +72,7 @@ export default function AgentSteps({ cards, onDecide, onClear, busy }: {
           <section className="win rs-run" key={c.id} data-testid="agent-step" data-status={c.status} data-code={c.code ?? ""}>
             <div className="chrome">
               <span className="dots" aria-hidden="true"><i className="a" /><i className="b" /><i className="c" /></span>
-              <span className="fn">root@wilson-vm</span>
+              <span className="fn">{c.runId ? `GitHub run #${c.runId}` : "root@wilson-vm"}</span>
               <span className="sp" />
               <span className={`pill${p.cls}`}>{p.text}</span>
             </div>
