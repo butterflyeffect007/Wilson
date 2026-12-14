@@ -30,15 +30,21 @@ async function api(path: string, init: RequestInit = {}): Promise<Record<string,
     ...init,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${storedAdminKey()}`, ...(init.headers || {}) },
   });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const raw = await res.text().catch(() => "");
+  let data: Record<string, unknown> = {};
+  try { data = raw ? JSON.parse(raw) as Record<string, unknown> : {}; } catch { /* retain response text below */ }
   if (res.status === 401) throw new Error("Only the Architect can use the root shell. Sign in as Architect again.");
-  if (!res.ok) throw new Error(String(data.error || `Root shell error (${res.status}).`));
+  if (!res.ok) {
+    const detail = String(data.error || raw || res.statusText || "No response body").slice(0, 500);
+    throw new Error(`Root shell API ${res.status}: ${detail}`);
+  }
+  if (raw && !Object.keys(data).length) throw new Error(`Root shell returned an unreadable response: ${raw.slice(0, 300)}`);
   return data;
 }
 
 export async function startRootRun(cmd: string, timeout = 600): Promise<string> {
   const d = await api("/run", { method: "POST", body: JSON.stringify({ cmd, timeout }) });
-  if (!d.id) throw new Error("The shell didn't start. Try again.");
+  if (!d.id) throw new Error(`The shell API accepted the request but returned no GitHub run ID. Response: ${JSON.stringify(d).slice(0, 400)}`);
   return String(d.id);
 }
 
