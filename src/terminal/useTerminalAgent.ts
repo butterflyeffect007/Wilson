@@ -114,7 +114,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
           try {
             const r = await pollRootRun(c.runId!);
             if (r.status === "done") { patch(c.id, { ...r, status: "done", error: undefined } as Partial<StepCard>); break; }
-            patch(c.id, { error: undefined });
+            patch(c.id, { error: r.error });
           } catch (e) {
             const detail = e instanceof Error ? e.message : String(e);
             patch(c.id, { error: `Status check failed; still waiting for run ${c.runId}. ${detail}` });
