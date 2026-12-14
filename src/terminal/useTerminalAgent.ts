@@ -92,11 +92,14 @@ export function useTerminalAgent(hooks: AgentHooks) {
       try {
         const r = await pollRootRun(runId);
         if (r.status === "done") {
-          patch(card.id, { status: "done", code: r.code, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated });
+          patch(card.id, { status: "done", code: r.code, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated, error: undefined });
           return { code: r.code ?? null, stdout: r.stdout || "", stderr: r.stderr || "", ms: r.ms || 0, truncated: r.truncated };
         }
-        patch(card.id, { status: r.status === "queued" ? "queued" : "running" });
-      } catch { /* blip: keep polling */ }
+        patch(card.id, { status: r.status === "queued" ? "queued" : "running", error: undefined });
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : String(e);
+        patch(card.id, { error: `Status check failed; still waiting for run ${runId}. ${detail}` });
+      }
     }
   };
 
@@ -108,7 +111,14 @@ export function useTerminalAgent(hooks: AgentHooks) {
     void (async () => {
       for (const c of live) {
         for (let i = 0; i < 300 && !ctl.signal.aborted; i++) {
-          try { const r = await pollRootRun(c.runId!); if (r.status === "done") { patch(c.id, { ...r, status: "done" } as Partial<StepCard>); break; } } catch { /* keep trying */ }
+          try {
+            const r = await pollRootRun(c.runId!);
+            if (r.status === "done") { patch(c.id, { ...r, status: "done", error: undefined } as Partial<StepCard>); break; }
+            patch(c.id, { error: undefined });
+          } catch (e) {
+            const detail = e instanceof Error ? e.message : String(e);
+            patch(c.id, { error: `Status check failed; still waiting for run ${c.runId}. ${detail}` });
+          }
           await sleep(POLL_MS, ctl.signal).catch(() => {});
         }
       }
