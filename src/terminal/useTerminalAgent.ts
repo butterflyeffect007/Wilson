@@ -95,7 +95,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
           patch(card.id, { status: "done", code: r.code, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated, error: undefined });
           return { code: r.code ?? null, stdout: r.stdout || "", stderr: r.stderr || "", ms: r.ms || 0, truncated: r.truncated };
         }
-        patch(card.id, { status: r.status === "queued" ? "queued" : "running", error: undefined });
+        patch(card.id, { status: r.status === "queued" ? "queued" : "running", error: r.error });
       } catch (e) {
         const detail = e instanceof Error ? e.message : String(e);
         patch(card.id, { error: `Status check failed; still waiting for run ${runId}. ${detail}` });
