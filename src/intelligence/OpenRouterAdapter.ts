@@ -49,7 +49,7 @@ function rememberWilsonHeaders(response: Response): string | null {
 }
 
 
-import { splitSystemContext } from "../lib/systemSplit";
+import { splitSystemContext, SYSTEM_MSG_MAX } from "../lib/systemSplit";
 export { splitSystemContext } from "../lib/systemSplit";
 
 export class OpenRouterAdapter implements ModelAdapter {
@@ -69,12 +69,23 @@ export class OpenRouterAdapter implements ModelAdapter {
     const model = (request.metadata?.model as string | undefined) ?? this.defaultModel;
     const messages: ChatMsg[] = [];
     for (const chunk of splitSystemContext(request.systemContext)) messages.push({ role: "system", content: chunk });
+    // The Wilson Worker rejects any individual message over its 8,000-character
+    // ingress limit (HTTP 413). System context was already split, but historical
+    // conversation turns and the current user input were not. Split every message
+    // without dropping or rewriting content so long turns cannot take down chat.
+    const appendBounded = (role: ChatMsg["role"], content: string) => {
+      const value = String(content ?? "");
+      if (!value) { messages.push({ role, content: "" }); return; }
+      for (let offset = 0; offset < value.length; offset += SYSTEM_MSG_MAX) {
+        messages.push({ role, content: value.slice(offset, offset + SYSTEM_MSG_MAX) });
+      }
+    };
     for (const m of request.conversation ?? []) {
       if (m.role === "system" || m.role === "user" || m.role === "assistant") {
-        messages.push({ role: m.role, content: m.content });
+        appendBounded(m.role, m.content);
       }
     }
-    messages.push({ role: "user", content: request.userInput });
+    appendBounded("user", request.userInput);
 
     const body: Record<string, unknown> = { model, messages, stream };
     // Background task marker for the Wilson proxy (it strips it; no stats/extra context on those calls).
