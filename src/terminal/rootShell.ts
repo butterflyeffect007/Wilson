@@ -50,7 +50,7 @@ export async function startRootRun(cmd: string, timeout = 600): Promise<string> 
 
 export async function pollRootRun(id: string): Promise<Partial<RootRun>> {
   const d = await api(`/run/${encodeURIComponent(id)}`);
-  if (d.status !== "completed") return { status: d.status === "queued" || d.status === "waiting" || d.status === "pending" ? "queued" : "running" };
+  if (d.status !== "completed") return { status: d.status === "queued" || d.status === "waiting" || d.status === "pending" ? "queued" : "running", error: d.diagnostic ? String(d.diagnostic).slice(0, 500) : undefined };
   return {
     status: "done",
     code: typeof d.code === "number" ? d.code : null,
