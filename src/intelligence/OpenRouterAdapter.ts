@@ -84,6 +84,37 @@ export class OpenRouterAdapter implements ModelAdapter {
     if (g?.temperature !== undefined) body.temperature = g.temperature;
     if (g?.maxTokens !== undefined) body.max_tokens = g.maxTokens;
     if (g?.topP !== undefined) body.top_p = g.topP;
+
+    // Keep a safety margin below the Worker’s 80k-character envelope. Preserve
+    // every system instruction and the current user turn; shed only oldest history.
+    const WORKER_BODY_BUDGET = 72_000;
+    const WORKER_MESSAGE_LIMIT = 8_000;
+    const current = messages[messages.length - 1];
+    if (current?.role === "user" && current.content.length > WORKER_MESSAGE_LIMIT) {
+      throw new OpenRouterError(
+        "This message is longer than Wilson's 8,000-character per-message limit. Split the material into smaller parts and send them separately.",
+        413,
+      );
+    }
+    const serializedSize = () => JSON.stringify(body).length;
+    const oversizedHistory = () => messages.some((m, i) =>
+      i < messages.length - 1 && m.role !== "system" && m.content.length > WORKER_MESSAGE_LIMIT
+    );
+    while (serializedSize() > WORKER_BODY_BUDGET || oversizedHistory()) {
+      const historyIndices = messages
+        .map((m, i) => ({ m, i }))
+        .filter(({ m, i }) => i < messages.length - 1 && m.role !== "system");
+      if (!historyIndices.length) {
+        throw new OpenRouterError(
+          "Wilson's current message and required system context exceed the safe request size. Nothing was silently truncated.",
+          413,
+        );
+      }
+      const first = historyIndices[0].i;
+      const second = historyIndices[1]?.i;
+      // Drop the oldest user/assistant pair when possible to preserve turn structure.
+      messages.splice(first, second === first + 1 ? 2 : 1);
+    }
     return body;
   }
 
