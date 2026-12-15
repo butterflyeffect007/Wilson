@@ -67,10 +67,10 @@ export class OpenRouterAdapter implements ModelAdapter {
 
   private buildMessages(request: ModelRequest): ChatMsg[] {
     // Keep the client in lockstep with src/caps.js in the private Worker.
-    // The Worker accepts at most 32 messages, 8,000 chars per user/assistant
-    // message, and 80,000 total message chars. Use 7,800-char chunks as margin.
-    const MAX_MESSAGES = 32;
-    const MAX_BODY_CHARS = 80_000;
+    // The Worker accepts at most 160 messages, 8,000 chars per user/assistant
+    // message, and 1,000,000 total message chars. Use 7,800-char chunks as margin.
+    const MAX_MESSAGES = 160;
+    const MAX_BODY_CHARS = 1_000_000;
     const chunk = (value: string): string[] => {
       const out: string[] = [];
       for (let offset = 0; offset < value.length; offset += SYSTEM_MSG_MAX) {
