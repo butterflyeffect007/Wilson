@@ -1,40 +1,16 @@
-# Payments — Silver Harbor
+# Silver Harbor — Payments Paused
 
-## Stripe (card)
+**Status: PAUSED.** The Silver Harbor monitoring service is not currently running.
+Do not accept subscriptions or payments, and do not publish or distribute a payment link,
+until the service has been restored and its operation has been verified.
 
-**Payment Link (live):**
-```
-https://buy.stripe.com/14AbJ3dz26F54974EP7EQ00
-```
+The public subscription page is intentionally a service-unavailable notice.
+The previous payment configuration is not active product guidance; retain any
+required payment-provider administration separately and verify it before relaunch.
 
-**Subscribe page:**
-```
-https://butterflyeffect007.github.io/Wilson/subscribe.html
-```
+## Relaunch checklist
 
-The button on the subscribe page opens the Payment Link directly.
-
-### Optional: gate alerts behind payment
-On the Windows machine set:
-```powershell
-$env:STRIPE_SECRET_KEY = "sk_live_..."
-$env:STRIPE_PRICE_ID = "price_..."
-```
-Then restart the dispatcher. Alerts only fire when there is at least one active subscriber.
-
-## Solana / Phantom
-
-**Receive address** (USDC or SOL):
-
-```
-8ErdfNEmpcfmE8Dn3tvUgeSkkQNLf3vQTbfk3Q27m5FH
-```
-
-- Network: Solana mainnet
-- Wallet: Phantom
-- Recommended token: USDC
-
-## Notes
-
-- Never commit secret keys.
-- Double-check the Phantom address before sending large amounts.
+- Restore the monitoring host and start the connector, evaluator, and dispatcher.
+- Verify live observations, anomaly evaluation, and alert delivery end to end.
+- Confirm payment gating and subscription handling.
+- Only then restore public pricing and the subscription flow.
