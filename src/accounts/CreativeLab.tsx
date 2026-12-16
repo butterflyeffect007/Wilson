@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
+import "./creativeLab.css";
 import { Eye, Layout, Monitor, Smartphone, Sparkles, RotateCcw, Activity, Code2, CheckCircle2 } from "lucide-react";
 
 type LayoutMode = "classic" | "focus" | "wide";
@@ -24,7 +25,7 @@ export function CreativeLab() {
   const previewStyle = useMemo(() => ({
     "--lab-orb-scale": String(orbScale / 100),
     "--lab-glass": String(glass / 100),
-  } as React.CSSProperties), [orbScale, glass]);
+  } as CSSProperties), [orbScale, glass]);
 
   const reset = () => { setLayout("classic"); setPreviewTab("chat"); setOrbScale(100); setGlass(55); };
 
