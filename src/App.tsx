@@ -1296,7 +1296,6 @@ export default function App() {
               <div className="px-3 pb-2 flex gap-2">
                 <button type="button" onClick={() => { setSidebarOpen(false); setOrgTab("notes"); }} className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2 bg-white/50 text-violet-800 text-[13px]"><StickyNote className="w-4 h-4" />Notes</button>
                 <button type="button" onClick={() => { setSidebarOpen(false); setOrgTab("reminders"); }} className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2 bg-white/50 text-violet-800 text-[13px]"><Bell className="w-4 h-4" />Reminders</button>
-                <a href="https://butterflyeffect007.github.io/Wilson/subscribe.html" target="_blank" rel="noopener" className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2 bg-white/50 text-violet-800 text-[13px]">Alerts</a>
               </div>
               <div className="px-3 pb-2">
                 <button
@@ -1536,7 +1535,6 @@ export default function App() {
 
               <div className="space-y-1.5">
                 <button type="button" onClick={() => { setExportNote("Preparing…"); void downloadChatExport(threadsRef.current).then((n) => setExportNote(n ? `Saved ${n} chat${n === 1 ? "" : "s"} from this device.` : "No chats on this device yet.")).catch(() => setExportNote("Couldn't export — try again.")); }} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800"><Download className="w-4 h-4" />Export my chats</button>
-                <button type="button" onClick={() => { import("./payloads").then(p => { const blob = new Blob([JSON.stringify({ solanaTransactionPayload: p.solanaTransactionPayload, walletTransactionPayload: p.walletTransactionPayload }, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "solana-payloads.json"; a.click(); URL.revokeObjectURL(url); setExportNote("Downloaded payloads."); }); }} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800"><Download className="w-4 h-4" />Download solanaTransactionPayload &amp; walletTransactionPayload</button>
                 <p className="text-[11px] text-violet-700/70">{exportNote ?? "Downloads every chat on this device as one file. Nothing is uploaded."}</p>
               </div>
 
@@ -1549,7 +1547,6 @@ export default function App() {
                 <button type="button" onClick={doShare} className="w-full flex items-center justify-center gap-2 text-[14px] px-3 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-amber-400/20 text-violet-800"><Gift className="w-4 h-4" />Share Wilson with a friend{stars > 0 ? ` · ✦${stars}` : ""}</button>
                 {!isInstalled() && <button type="button" onClick={() => { setShowSettings(false); setInstallOpen(true); }} className="w-full text-[14px] px-3 py-2.5 rounded-xl bg-violet-100/80 text-violet-800">Add Wilson to your Home Screen</button>}
                 <p className="text-[12px] text-violet-700/80"><button type="button" onClick={goHome} aria-label="Wilson home" className="underline-offset-2 hover:underline">Wilson + The Only One</button> · <span className="italic">Imagination becomes intelligence™</span></p>
-                <p className="text-[12px]"><a href="https://butterflyeffect007.github.io/Wilson/subscribe.html" className="text-violet-600 hover:underline" target="_blank" rel="noopener">Silver Harbor Alerts</a></p>
                 <p className="text-[11px] text-violet-500/70">Version {APP_VERSION} · build {__BUILD_ID__} · {new Date(__BUILD_AT__).toLocaleDateString([], { month: "short", day: "numeric" })} {new Date(__BUILD_AT__).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p>
               </div>
               <div className="pt-2 border-t border-violet-200/40 text-[13px] text-violet-800/90">
