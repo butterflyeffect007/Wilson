@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import "./creativeLab.css";
-import { Eye, Layout, Monitor, Smartphone, Sparkles, RotateCcw, Activity, Code2, CheckCircle2 } from "lucide-react";
+import WilsonOrb from "../components/WilsonOrb";
+import { Eye, Layout, Monitor, Sparkles, RotateCcw, Activity, Code2, CheckCircle2 } from "lucide-react";
 
 type LayoutMode = "classic" | "focus" | "wide";
 type PreviewTab = "chat" | "settings";
@@ -64,7 +65,7 @@ export function CreativeLab() {
           </div>
           {previewTab === "chat" ? (
             <div className="lab-preview-chat">
-              <div className="lab-orb-wrap"><div className="lab-orb" /><span className="lab-orb-glint" /></div>
+              <div className="lab-orb-wrap"><WilsonOrb size="lg" vibe="neutral" speaking={false} interactive={false} /></div>
               <div className="lab-greeting">Hey. What are we creating?</div>
               <div className="lab-message">I’m here. We can explore an idea, solve something, or build it together.</div>
               <div className="lab-composer"><span>Message Wilson…</span><span className="lab-send">↑</span></div>
