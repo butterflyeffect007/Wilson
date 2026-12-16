@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, type AcctUser, type Flags } from "./api";
 import { Avatar, Top, go, when } from "./ui";
+import { CreativeLab } from "./CreativeLab";
 
 type Overview = {
   people: { accounts: number; new_this_week: number; signins_7d: number; active_today: number; active_7d: number; active_prev_7d: number; chats_today: number; chat_fails_today: number; series: { day: string; chats: number }[] };
@@ -16,7 +17,7 @@ type U = { id: string; username: string; email: string; architect: boolean; beta
 type BetaReq = { id: number; user_id: string | null; username: string; note: string; uses: string[]; status: string; created_at: number; joined: number | null };
 type InMsg = { id: number; user_id: string | null; username: string | null; contact: string | null; topic: string; body: string; context: string | null; status: string; created_at: number; replies: { body: string; created_at: number }[] };
 type Report = { id: number; room_id: number; reason: string; status: string; created_at: number; username: string; body: string; user_id: string | null; hidden: number; reporter: string };
-type Tab = "overview" | "users" | "inbox" | "controls";
+type Tab = "overview" | "users" | "inbox" | "controls" | "creative";
 
 const TOPIC: Record<string, string> = { idea: "💡 Idea", bug: "🪲 Bug", question: "❓ Question", hi: "👋 Hi", "lost-access": "🔑 Can't get in" };
 const FLAG_INFO: [keyof Flags, string, string][] = [
@@ -86,9 +87,9 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
         <div className="soft small" style={{ marginTop: 3 }}>Only you can see this dashboard.{user ? ` Signed in as ${user.username}.` : ""}</div>
       </div>
       <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
-        {(["overview", "users", "inbox", "controls"] as Tab[]).map((t) => (
+        {(["overview", "users", "inbox", "controls", "creative"] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-            {t === "inbox" ? `Inbox${inboxCount ? ` · ${inboxCount}` : ""}` : t[0].toUpperCase() + t.slice(1)}
+            {t === "inbox" ? `Inbox${inboxCount ? ` · ${inboxCount}` : ""}` : t === "creative" ? "Creative Lab" : t[0].toUpperCase() + t.slice(1)}
           </button>
         ))}
         <button type="button" role="tab" aria-selected={false} onClick={() => go("#room")}>Room</button>
@@ -190,6 +191,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
           </div>
         </>
       )}
+      {tab === "creative" && <CreativeLab />}
     </div>
   );
 }
