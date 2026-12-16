@@ -5,7 +5,7 @@ html.dark .wa .wilson-lab-preview{background:radial-gradient(70% 45% at 50% 20%,
 .wa .lab-brand{font-size:10px;letter-spacing:.28em;font-weight:500}
 .wa .lab-head-icon{color:#D13BB2}
 .wa .lab-preview-chat{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px 8px 8px}
-.wa .lab-orb-wrap{position:relative;width:calc(104px * var(--lab-orb-scale,1));height:calc(104px * var(--lab-orb-scale,1));display:grid;place-items:center;transition:width .18s,height .18s}
+.wa .lab-orb-wrap{position:relative;display:grid;place-items:center;transform:scale(var(--lab-orb-scale,1));transform-origin:center;transition:transform .18s}
 .wa .lab-orb{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0%,#d8f5ff 12%,#b6a1f7 35%,#e98acb 58%,#f6c49c 76%,#8ed9e7 100%);box-shadow:inset -9px -12px 25px rgba(95,45,145,.2),inset 8px 8px 20px rgba(255,255,255,.9),0 0 30px rgba(184,111,220,.48);animation:lab-float 6s ease-in-out infinite}
 .wa .lab-orb-glint{position:absolute;inset:8%;border:1px solid rgba(255,255,255,.7);border-radius:50%;transform:rotate(-24deg) scaleX(1.08);pointer-events:none}
 .wa .lab-greeting{font-size:15px;font-weight:400;letter-spacing:.01em;text-align:center}
@@ -22,6 +22,6 @@ html.dark .wa .lab-preview-settings{background:rgba(40,20,60,.55);border-color:r
 .wa .lab-preview-rail i{height:7px;border-radius:9px;background:rgba(110,33,176,.13)}
 .wa .wilson-lab-preview.layout-wide .lab-preview-chat{padding-right:70px}
 .wa .wilson-lab-preview.layout-focus{min-height:410px}
-.wa .wilson-lab-preview.layout-focus .lab-orb-wrap{width:calc(124px * var(--lab-orb-scale,1));height:calc(124px * var(--lab-orb-scale,1))}
+.wa .wilson-lab-preview.layout-focus .lab-orb-wrap{transform:scale(calc(var(--lab-orb-scale,1) * 1.12))}
 @keyframes lab-float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
 @media(prefers-reduced-motion:reduce){.wa .lab-orb{animation:none}}
