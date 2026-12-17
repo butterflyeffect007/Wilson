@@ -125,6 +125,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function App() {
   const [acctUser, setAcctUser] = useState<AcctUser | null>(() => getUser());
+  const [accountAuthReady, setAccountAuthReady] = useState(() => !getToken());
   const [archiveOwnerReady, setArchiveOwnerReady] = useState<string | null>(() => getUser()?.id ? null : "device");
   const [showGematria, setShowGematria] = useState(false);
   const [showTerminal, setShowTerminal] = useState(() => terminalHashOpen());
@@ -467,11 +468,14 @@ export default function App() {
   }, []);
   useEffect(() => {
     let off = false;
+    if (getToken()) setAccountAuthReady(false);
     void api<{ flags: Flags; banner: Banner; user: AcctUser | null }>("/acct/config").then((d) => {
       if (off) return;
       setAcctFlags(d.flags); setBanner(d.banner);
       if (getToken()) { if (d.user) updateUser(d.user); else clearSession(); }
-    }).catch(() => { /* offline: keep the local session */ });
+    }).catch(() => { /* offline: keep the local session */ }).finally(() => {
+      if (!off) setAccountAuthReady(true);
+    });
     return () => { off = true; };
   }, [acctUser?.id]);
   const syncNow = useCallback(async () => {
@@ -1215,7 +1219,7 @@ export default function App() {
   return (
     <div className="h-full flex flex-col relative overflow-hidden" data-chat-root>
       <Backdrop chat={!isHome} />
-      <ErrorBoundary label="accounts"><AccountsLayer route={acctRoute} user={acctUser} flags={acctFlags} isAdmin={isAdmin} chatContext={chatContext} syncNote={syncNote} onSignOut={signOut} /></ErrorBoundary>
+      <ErrorBoundary label="accounts"><AccountsLayer route={acctRoute} user={acctUser} flags={acctFlags} isAdmin={isAdmin} accountAuthReady={accountAuthReady} chatContext={chatContext} syncNote={syncNote} onSignOut={signOut} /></ErrorBoundary>
       {banner && banner.at !== bannerHidden && !acctRoute && (
         <div className="fixed z-[46] left-3 right-3 top-[max(0.5rem,env(safe-area-inset-top))] max-w-lg mx-auto glass-strong rounded-2xl px-4 py-2.5 flex items-start gap-3 shadow-lg" role="status">
           <span className="text-[13px] mt-0.5">✦</span>

@@ -24,8 +24,8 @@ export function useAccountRoute() {
   return r;
 }
 
-export function AccountsLayer({ route, user, flags, isAdmin, chatContext, syncNote, onSignOut }: {
-  route: Route | null; user: AcctUser | null; flags: Flags | null; isAdmin: boolean; chatContext: string; syncNote: string | null; onSignOut: (removeLocal: boolean) => Promise<void> | void;
+export function AccountsLayer({ route, user, flags, isAdmin, accountAuthReady, chatContext, syncNote, onSignOut }: {
+  route: Route | null; user: AcctUser | null; flags: Flags | null; isAdmin: boolean; accountAuthReady: boolean; chatContext: string; syncNote: string | null; onSignOut: (removeLocal: boolean) => Promise<void> | void;
 }) {
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => { document.documentElement.style.overflow = route || code ? "hidden" : ""; return () => { document.documentElement.style.overflow = ""; }; }, [route, code]);
@@ -39,7 +39,7 @@ export function AccountsLayer({ route, user, flags, isAdmin, chatContext, syncNo
   else if (route === "beta") page = <BetaPage user={user} onClose={closeLayer} />;
   else if (route === "message") page = <MessageArchitect user={user} onClose={closeLayer} context={chatContext} />;
   else if (route === "room") page = <CommunityRoom user={user} onClose={closeLayer} />;
-  else if (route === "architect") page = user?.architect || isAdmin ? <ArchitectDashboard user={user} onClose={closeLayer} /> : user ? <AccountPage user={user} onClose={closeLayer} onSignOut={onSignOut} syncNote={syncNote} notice="The Architect dashboard is only for the Architect account. If you have an Architect claim code, use Claim Architect below." /> : <AuthPage mode="signin" onClose={closeLayer} onSignedIn={() => { location.hash = "#architect"; }} onRecovery={setCode} signupsOpen={flags?.signups_open !== false} />;
+  else if (route === "architect") page = user?.architect || isAdmin ? <ArchitectDashboard user={user} onClose={closeLayer} /> : !accountAuthReady ? <div className="wrap"><div className="card"><div className="soft small" role="status">Checking Architect access…</div></div></div> : user ? <AccountPage user={user} onClose={closeLayer} onSignOut={onSignOut} syncNote={syncNote} notice="The Architect dashboard is only for the Architect account. If you have an Architect claim code, use Claim Architect below." /> : <AuthPage mode="signin" onClose={closeLayer} onSignedIn={() => { location.hash = "#architect"; }} onRecovery={setCode} signupsOpen={flags?.signups_open !== false} />;
   else if (route === "home") page = <HomePage user={user} onStart={closeLayer} />;
   else if (route === "account") page = <AccountPage user={user} onClose={closeLayer} onSignOut={onSignOut} syncNote={syncNote} />;
   return <div className="wa" role="dialog" aria-modal="true">{page}</div>;
