@@ -644,3 +644,20 @@
 .wterm .sf-preview-tag{font-size:13px;color:#FFE7C7;font-weight:500}
 .wterm .sf-preview-wait{position:absolute;top:50%;left:0;right:0;text-align:center;color:var(--soft);font-size:15px}
 .wterm .sf-preview iframe{flex:1;width:100%;border:0;background:#07040D;position:relative;z-index:1}
+
+
+/* Real GitHub Pages build preview: side-by-side on wide screens, stacked on phones. */
+.wterm.has-preview{flex-direction:row}
+.wterm.has-preview .phone{flex:0 0 58%;width:58%;min-width:0}
+.wterm-preview{position:relative;z-index:3;display:flex;flex:1 1 42%;flex-direction:column;min-width:0;min-height:0;border-left:1px solid rgba(160,110,230,.32);background:linear-gradient(180deg,rgba(16,8,28,.96),rgba(7,4,13,.98));}
+.wterm-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:12px 14px;border-bottom:1px solid rgba(160,110,230,.25);color:#E7D2FF;font:500 10px/1.2 Lexend,sans-serif;letter-spacing:.14em}
+.wterm-preview-bar span{display:flex;align-items:center;gap:8px}
+.wterm-preview-bar i{width:7px;height:7px;border-radius:50%;background:#55e5bc;box-shadow:0 0 10px rgba(85,229,188,.8)}
+.wterm-preview-bar button{border:1px solid rgba(160,110,230,.35);border-radius:99px;padding:5px 10px;background:rgba(70,28,100,.35);color:#F6EEFF;font-size:11px}
+.wterm-preview iframe{display:block;flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;background:#fff}
+@media(max-width:900px){
+  .wterm.has-preview{flex-direction:column;overflow:auto}
+  .wterm.has-preview .phone{flex:0 0 62%;width:100%;min-height:62%;}
+  .wterm-preview{flex:1 0 38%;min-height:280px;border-left:0;border-top:1px solid rgba(160,110,230,.32)}
+  .wterm-preview iframe{min-height:280px}
+}

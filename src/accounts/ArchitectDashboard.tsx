@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, type AcctUser, type Flags } from "./api";
 import { Avatar, Top, go, when } from "./ui";
+import { openTerminalHash } from "../terminal/access";
 
 type Overview = {
   people: { accounts: number; new_this_week: number; signins_7d: number; active_today: number; active_7d: number; active_prev_7d: number; chats_today: number; chat_fails_today: number; series: { day: string; chats: number }[] };
@@ -92,6 +93,7 @@ export function ArchitectDashboard({ user, onClose }: { user: AcctUser | null; o
           </button>
         ))}
         <button type="button" role="tab" aria-selected={false} onClick={() => go("#room")}>Room</button>
+        <button type="button" onClick={openTerminalHash}>Creative Lab ↗</button>
       </div>
       {err && <div className="err" role="alert">{err}</div>}
 
