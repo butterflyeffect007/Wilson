@@ -220,12 +220,13 @@ test("edit prompt stays under the live worker message cap and keeps the chat tit
 
 test("a SEARCH copied from a sliced prompt still applies to the full file", () => {
   const app = readFileSync(new URL("../../src/App.tsx", import.meta.url), "utf8");
-  const search = '                <span className="wl-title block leading-none text-violet-900/80 min-w-0"><span className="wl-w block text-[19px] tracking-[0.28em]">WILSON</span><span className="block text-[8px] tracking-[0.32em] mt-0.5 opacity-75 whitespace-nowrap">+ THE ONLY ONE</span></span>';
+  // Use a stable current App.tsx anchor; the former header markup was redesigned.
+  const search = '<div className="h-full flex flex-col relative overflow-hidden" data-chat-root>';
   assert.ok(app.includes(search));
   const applied = applyEdits(
     [{ path: "src/App.tsx", content: app, exists: true }],
-    [{ path: "src/App.tsx", search, replace: search.replace('className="wl-title ', 'className="wl-title wl-title-shimmer ') }],
+    [{ path: "src/App.tsx", search, replace: search.replace("data-chat-root", "data-chat-root data-terminal-test") }],
   );
   assert.deepEqual(applied.problems, []);
-  assert.ok(applied.files[0].content.includes("wl-title-shimmer"));
+  assert.ok(applied.files[0].content.includes("data-terminal-test"));
 });

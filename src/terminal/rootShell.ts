@@ -1,3 +1,4 @@
+import { normalizeRootRunCompletion } from "./rootShellResult";
 /** Wilson's root shell: one command at a time, run as root on a fresh Linux VM by Wilson's server (Architect only). */
 import { storedAdminKey } from "../lib/admin";
 
@@ -45,15 +46,7 @@ export async function startRootRun(cmd: string, timeout = 600): Promise<string> 
 export async function pollRootRun(id: string): Promise<Partial<RootRun>> {
   const d = await api(`/run/${encodeURIComponent(id)}`);
   if (d.status !== "completed") return { status: d.status === "queued" || d.status === "waiting" || d.status === "pending" ? "queued" : "running" };
-  return {
-    status: "done",
-    code: typeof d.code === "number" ? d.code : null,
-    ms: Number(d.ms) || 0,
-    stdout: String(d.stdout || ""),
-    stderr: String(d.stderr || ""),
-    truncated: !!d.truncated,
-    finishedAt: Date.now(),
-  };
+  return normalizeRootRunCompletion(d);
 }
 
 export function loadRootRuns(): RootRun[] {

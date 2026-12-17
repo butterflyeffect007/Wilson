@@ -10,17 +10,19 @@ const WILSON_PROXY_URL: string =
   ((import.meta.env.VITE_WILSON_PROXY_URL as string | undefined)?.trim()) ||
   "https://wilson-proxy.butterflyeffect007.workers.dev";
 
-export const MAX_AGENT_STEPS = 25;
+// Keep the client in sync with the Worker agent's hard limit.
+export const MAX_AGENT_STEPS = 8;
 
 export type AgentAction = {
-  action: "run" | "done" | "ask" | "selffix" | "handoff";
-  say?: string; why?: string; script?: string; request?: string; title?: string; summary?: string; model?: string | null;
+  action: "run" | "done" | "ask" | "selffix" | "handoff" | "mcp_result";
+  say?: string; why?: string; script?: string; request?: string; title?: string; summary?: string; model?: string | null; diagnostic?: string; server?: string; tool?: string; result?: unknown;
 };
 export type AgentTurn =
   | { role: "user"; text: string }
   | ({ role: "wilson" } & AgentAction)
   | { role: "run"; code: number | null; ms?: number; stdout?: string; stderr?: string; truncated?: boolean; files?: string[] }
-  | { role: "note"; text: string };
+  | { role: "note"; text: string }
+  | { role: "mcp"; server: string; tool: string; text: string };
 
 export async function agentStep(turns: AgentTurn[], steps: number, signal?: AbortSignal): Promise<AgentAction> {
   const res = await fetch(`${WILSON_PROXY_URL}/admin/shell/agent`, {
@@ -29,9 +31,13 @@ export async function agentStep(turns: AgentTurn[], steps: number, signal?: Abor
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${storedAdminKey()}` },
     body: JSON.stringify({ turns, steps }),
   });
-  const data = (await res.json().catch(() => ({}))) as AgentAction & { error?: string };
+  const data = (await res.json().catch(() => ({}))) as AgentAction & { error?: string; diagnostic?: string };
   if (res.status === 401) throw new Error("Only the Architect can do this. Sign in as Architect again.");
-  if (!res.ok) throw new Error(data.error || `Wilson's brain had a problem (${res.status}).`);
+  if (!res.ok) {
+    const message = data.error || `Wilson's brain had a problem (${res.status}).`;
+    const diagnostic = typeof data.diagnostic === "string" ? data.diagnostic.trim() : "";
+    throw new Error(diagnostic ? `${message}\nProvider trace: ${diagnostic}` : message);
+  }
   return data;
 }
 

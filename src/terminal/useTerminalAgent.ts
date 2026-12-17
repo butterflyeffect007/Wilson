@@ -91,9 +91,14 @@ export function useTerminalAgent(hooks: AgentHooks) {
       if (Date.now() - t0 > GIVE_UP_MS) { patch(card.id, { status: "error", error: "Gave up waiting for this run." }); return { code: null, stdout: "", stderr: "gave up waiting", ms: 0 }; }
       try {
         const r = await pollRootRun(runId);
+        if (r.status === "error" || typeof r.code !== "number") {
+          const error = r.error || r.stderr || "The shell result could not be verified.";
+          patch(card.id, { status: "error", code: null, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated, error });
+          return { code: null, stdout: r.stdout || "", stderr: r.stderr || error, ms: r.ms || 0, truncated: r.truncated };
+        }
         if (r.status === "done") {
           patch(card.id, { status: "done", code: r.code, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated });
-          return { code: r.code ?? null, stdout: r.stdout || "", stderr: r.stderr || "", ms: r.ms || 0, truncated: r.truncated };
+          return { code: r.code, stdout: r.stdout || "", stderr: r.stderr || "", ms: r.ms || 0, truncated: r.truncated };
         }
         patch(card.id, { status: r.status === "queued" ? "queued" : "running" });
       } catch { /* blip: keep polling */ }
@@ -108,7 +113,11 @@ export function useTerminalAgent(hooks: AgentHooks) {
     void (async () => {
       for (const c of live) {
         for (let i = 0; i < 300 && !ctl.signal.aborted; i++) {
-          try { const r = await pollRootRun(c.runId!); if (r.status === "done") { patch(c.id, { ...r, status: "done" } as Partial<StepCard>); break; } } catch { /* keep trying */ }
+          try {
+            const r = await pollRootRun(c.runId!);
+            if (r.status === "done") { patch(c.id, { ...r, status: "done" } as Partial<StepCard>); break; }
+            if (r.status === "error") { patch(c.id, { ...r, status: "error" } as Partial<StepCard>); break; }
+          } catch { /* keep trying */ }
           await sleep(POLL_MS, ctl.signal).catch(() => {});
         }
       }
@@ -133,6 +142,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
         const r = await execute(card, ctl.signal);
         turns.current = [...turns.current, { role: "user", text: `I ran this myself: ${card.script}` }, { role: "run", ...r, files: [] }];
         save(cardsRef.current, turns.current);
+        if (r.code === null) pushChat("wilson", `I couldn't verify that command's result, so I stopped instead of guessing. ${String(r.stderr || "").slice(0, 500)}`.trim());
         return;
       }
       if (!opts?.quietUser) pushChat("user", goal);
@@ -143,6 +153,19 @@ export function useTerminalAgent(hooks: AgentHooks) {
         const a = await agentStep(turns.current, steps, ctl.signal);
         turns.current = [...turns.current, { role: "wilson", ...a }];
         save(cardsRef.current, turns.current);
+        if (a.action === "mcp_result") {
+          const resultText = String(JSON.stringify(a.result ?? null) ?? "null").slice(0, 12000);
+          turns.current = [...turns.current, {
+            role: "mcp",
+            server: String(a.server || "unknown").slice(0, 48),
+            tool: String(a.tool || "unknown").slice(0, 80),
+            text: resultText,
+          }];
+          steps++;
+          save(cardsRef.current, turns.current);
+          if (a.say) pushChat("wilson", a.say);
+          continue;
+        }
         if (a.action === "run" && a.script && steps < MAX_AGENT_STEPS) {
           if (a.say) pushChat("wilson", a.say);
           const card: StepCard = { id: `s${Date.now()}${guard}`, script: a.script, why: a.why, status: "proposed" };
@@ -165,6 +188,10 @@ export function useTerminalAgent(hooks: AgentHooks) {
           const files = parseFileBlocks(r.stdout).map((f) => f.path);
           turns.current = [...turns.current, { role: "run", ...r, files }];
           save(cardsRef.current, turns.current);
+          if (r.code === null) {
+            pushChat("wilson", `I couldn't verify that step's result, so I stopped the workflow rather than building on an unknown state. ${String(r.stderr || "").slice(0, 500)}`.trim());
+            return;
+          }
           continue;
         }
         if (a.action === "handoff") {
