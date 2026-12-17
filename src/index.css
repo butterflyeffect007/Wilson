@@ -444,8 +444,9 @@ body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   left: 0;
   right: 0;
   width: 100%;
-  height: var(--app-height, 100dvh);
-  max-height: var(--app-height, 100dvh);
+  /* Include the iPhone bottom safe area so the app surface reaches the physical screen edge. */
+  height: calc(var(--app-height, 100dvh) + env(safe-area-inset-bottom, 0px));
+  max-height: calc(var(--app-height, 100dvh) + env(safe-area-inset-bottom, 0px));
   min-height: 0;
   transition: none;
 }
