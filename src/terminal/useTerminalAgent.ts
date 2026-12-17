@@ -153,6 +153,19 @@ export function useTerminalAgent(hooks: AgentHooks) {
         const a = await agentStep(turns.current, steps, ctl.signal);
         turns.current = [...turns.current, { role: "wilson", ...a }];
         save(cardsRef.current, turns.current);
+        if (a.action === "mcp_result") {
+          const resultText = JSON.stringify(a.result ?? null).slice(0, 12000);
+          turns.current = [...turns.current, {
+            role: "mcp",
+            server: String(a.server || "unknown").slice(0, 48),
+            tool: String(a.tool || "unknown").slice(0, 80),
+            text: resultText,
+          }];
+          steps++;
+          save(cardsRef.current, turns.current);
+          if (a.say) pushChat("wilson", a.say);
+          continue;
+        }
         if (a.action === "run" && a.script && steps < MAX_AGENT_STEPS) {
           if (a.say) pushChat("wilson", a.say);
           const card: StepCard = { id: `s${Date.now()}${guard}`, script: a.script, why: a.why, status: "proposed" };
