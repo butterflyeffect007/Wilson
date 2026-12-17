@@ -91,7 +91,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
       if (Date.now() - t0 > GIVE_UP_MS) { patch(card.id, { status: "error", error: "Gave up waiting for this run." }); return { code: null, stdout: "", stderr: "gave up waiting", ms: 0 }; }
       try {
         const r = await pollRootRun(runId);
-        if (r.status === "error" || r.code === null) {
+        if (r.status === "error" || typeof r.code !== "number") {
           const error = r.error || r.stderr || "The shell result could not be verified.";
           patch(card.id, { status: "error", code: null, ms: r.ms, stdout: r.stdout, stderr: r.stderr, truncated: r.truncated, error });
           return { code: null, stdout: r.stdout || "", stderr: r.stderr || error, ms: r.ms || 0, truncated: r.truncated };
