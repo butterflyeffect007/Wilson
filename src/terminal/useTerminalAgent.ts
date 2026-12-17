@@ -154,7 +154,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
         turns.current = [...turns.current, { role: "wilson", ...a }];
         save(cardsRef.current, turns.current);
         if (a.action === "mcp_result") {
-          const resultText = JSON.stringify(a.result ?? null).slice(0, 12000);
+          const resultText = String(JSON.stringify(a.result ?? null) ?? "null").slice(0, 12000);
           turns.current = [...turns.current, {
             role: "mcp",
             server: String(a.server || "unknown").slice(0, 48),
