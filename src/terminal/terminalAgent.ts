@@ -14,14 +14,15 @@ const WILSON_PROXY_URL: string =
 export const MAX_AGENT_STEPS = 8;
 
 export type AgentAction = {
-  action: "run" | "done" | "ask" | "selffix" | "handoff";
-  say?: string; why?: string; script?: string; request?: string; title?: string; summary?: string; model?: string | null; diagnostic?: string;
+  action: "run" | "done" | "ask" | "selffix" | "handoff" | "mcp_result";
+  say?: string; why?: string; script?: string; request?: string; title?: string; summary?: string; model?: string | null; diagnostic?: string; server?: string; tool?: string; result?: unknown;
 };
 export type AgentTurn =
   | { role: "user"; text: string }
   | ({ role: "wilson" } & AgentAction)
   | { role: "run"; code: number | null; ms?: number; stdout?: string; stderr?: string; truncated?: boolean; files?: string[] }
-  | { role: "note"; text: string };
+  | { role: "note"; text: string }
+  | { role: "mcp"; server: string; tool: string; text: string };
 
 export async function agentStep(turns: AgentTurn[], steps: number, signal?: AbortSignal): Promise<AgentAction> {
   const res = await fetch(`${WILSON_PROXY_URL}/admin/shell/agent`, {
