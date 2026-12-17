@@ -1,0 +1,1 @@
+const o={maxSupportedTransactionVersion:0,commitment:"confirmed",preflightCommitment:"confirmed",tokenTypes:["all"]},t={maxSupportedTransactionVersion:0,commitment:"confirmed",preflightCommitment:"confirmed",tokenTypes:["all"],walletConfig:{autoConnect:!0,supportedWallets:["phantom","solflare"]}};export{o as solanaTransactionPayload,t as walletTransactionPayload};
