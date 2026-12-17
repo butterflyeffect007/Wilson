@@ -1787,7 +1787,7 @@ export default function App() {
                   <span className="ml-1.5 text-pink-400">♡</span>
                 </h2>
                 <p className="text-[13px] text-violet-700/55 wl-thin tracking-wide">
-                  Imagination becomes intelligence.
+                  Imagination becomes intelligence™
                 </p>
               </motion.div>
             </div>
