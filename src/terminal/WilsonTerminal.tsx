@@ -19,7 +19,7 @@ import {
 import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
 import { buildSelfFixProposal } from "./selfFixAgent";
 import { stepperFor, type CheckState, type PublishState } from "./selfFixPipeline";
-import { ChangeCard, EarlierChanges, PreviewOverlay } from "./SimpleFix";
+import { ChangeCard, EarlierChanges } from "./SimpleFix";
 import { rootShellHash } from "./rootShell";
 import AgentSteps, { AgentHint } from "./AgentSteps";
 import { useTerminalAgent } from "./useTerminalAgent";
@@ -168,6 +168,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   }, [realFix]);
 
   const previewTold = useRef<string | null>(null);
+  const previewReadyKey = useRef<string | null>(null);
 
   // Follow the current push for real: PR state, build check, then the GitHub Pages publish.
   const pushId = proposal?.id && proposal.status !== "draft" && !proposal.id.startsWith("draft-") ? proposal.id : "";
@@ -188,9 +189,17 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           saveSelfFix(next);
           return next;
         });
-        if (st.preview?.state === "ready" && st.preview.url && previewTold.current !== st.id) {
-          previewTold.current = st.id || "ready";
-          pushChat("wilson", "The preview is ready. Tap Preview it on the card to try the change. Nothing goes live until you Approve.");
+        if (st.preview?.state === "ready" && st.preview.url) {
+          if (previewTold.current !== st.id) {
+            previewTold.current = st.id || "ready";
+            pushChat("wilson", "The real app preview is ready beside the Terminal. It is built from the review branch; nothing goes live until you Approve.");
+          }
+          const previewKey = `${st.id || pushId}|${st.preview.url}|${st.preview.state}`;
+          if (previewReadyKey.current !== previewKey) {
+            previewReadyKey.current = previewKey;
+            const separator = st.preview.url.includes("?") ? "&" : "?";
+            setPreviewUrl(`${st.preview.url}${separator}wilson_build=${Date.now()}`);
+          }
         }
         const settled = st.status === "declined" || ((st.status === "live" || st.status === "undone") && (st.publish?.state === "live" || st.publish?.state === "failed"));
         if (settled) { void refreshHistory(); return; }
@@ -602,7 +611,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   }
 
   return (
-    <div className={`wterm${fixView === "review" ? " is-review" : fixView === "live" ? " is-live" : fixView === "propose" ? " is-propose" : ""}`} role="dialog" aria-modal="true" aria-label="Wilson's Terminal" data-pyodide={pyAttr} data-run={runState} data-selffix={fixView || ""}>
+    <div className={`wterm${fixView === "review" ? " is-review" : fixView === "live" ? " is-live" : fixView === "propose" ? " is-propose" : ""}${previewUrl ? " has-preview" : ""}`} role="dialog" aria-modal="true" aria-label="Wilson's Terminal" data-pyodide={pyAttr} data-run={runState} data-selffix={fixView || ""}>
       <div className="bg">
         <div className="orb o1" /><div className="orb o2" /><div className="orb o3" />
       </div>
@@ -823,7 +832,15 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
           </form>
         </aside>}
       </div>
-      {previewUrl && <PreviewOverlay url={previewUrl} onBack={() => setPreviewUrl(null)} />}
+      {previewUrl && (
+        <aside className="wterm-preview" aria-label="Live app preview">
+          <div className="wterm-preview-bar">
+            <span><i /> LIVE PREVIEW</span>
+            <button type="button" onClick={() => setPreviewUrl(null)} aria-label="Hide live preview">Hide</button>
+          </div>
+          <iframe key={previewUrl} title="Wilson app preview" src={previewUrl} allow="microphone; autoplay; clipboard-write" />
+        </aside>
+      )}
     </div>
   );
 }
