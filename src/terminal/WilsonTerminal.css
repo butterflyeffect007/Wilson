@@ -661,3 +661,12 @@
   .wterm-preview{flex:1 0 38%;min-height:280px;border-left:0;border-top:1px solid rgba(160,110,230,.32)}
   .wterm-preview iframe{min-height:280px}
 }
+
+/* Integrated project source editor */
+.wterm .project-editor{border-top:1px solid var(--border);padding:12px}
+.wterm .project-source{display:block;width:100%;min-height:42vh;max-height:62vh;resize:vertical;padding:14px;border:1px solid rgba(160,110,230,.35);border-radius:12px;background:rgba(7,4,13,.78);color:#F6EEFF;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto;outline:none}
+.wterm .project-source:focus{border-color:rgba(205,180,255,.8);box-shadow:0 0 0 2px rgba(205,180,255,.14)}
+.wterm .project-editor .actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.wterm .project-editor .actions .btn{flex:1 1 160px;min-height:44px}
+.wterm .files .file[aria-current="true"]{border-color:rgba(205,180,255,.8);background:rgba(100,55,145,.28)}
+@media(max-width:600px){.wterm .project-source{min-height:38vh;max-height:55vh;font-size:12px}}
