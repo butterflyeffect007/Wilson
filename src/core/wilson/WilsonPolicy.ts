@@ -15,8 +15,8 @@ export interface WilsonPolicy {
 export const DEFAULT_WILSON_POLICY: WilsonPolicy = {
   preferredEngine: {
     provider: "openrouter",
-    // Guardrail-free full access model configuration.
-    model: "google/gemma-4-31b-it:free",
+    // Must match the model allowlist in the live Wilson chat gateway.
+    model: "google/gemma-4-26b-a4b-it:free",
   },
 };
 
