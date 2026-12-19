@@ -14,6 +14,7 @@ import { ProposalCard, ReviewScreen, LiveScreen, selfFixBadge } from "./SelfFixV
 import {
   FIXTURE, canUseSelfFix, loadSelfFix, saveSelfFix,
   submitForReview, approveSelfFix, declineSelfFix, undoSelfFix, fetchPushes, fetchPushStatus,
+  fetchSourceTree, fetchSourceFile,
   type PushLiveStatus, type SelfFixProposal, type SelfFixView,
 } from "./selfFix";
 import { loadFixHistory, saveFixHistory, mergeFixList } from "./fixHistory";
@@ -112,6 +113,13 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   const [mode, setModeState] = useState<TermMode>(() => (e2eFix || !cachedIsAdmin() ? "python" : rootShellHash() ? "fix" : loadMode()));
   const [liveStatus, setLiveStatus] = useState<PushLiveStatus | null>(null);
   const [history, setHistory] = useState<SelfFixProposal[]>(() => loadFixHistory());
+  const [projectFiles, setProjectFiles] = useState<{ path: string; size: number }[]>([]);
+  const [projectPath, setProjectPath] = useState("");
+  const [projectContent, setProjectContent] = useState("");
+  const [projectOriginal, setProjectOriginal] = useState("");
+  const [projectSha, setProjectSha] = useState<string | null>(null);
+  const [projectLoading, setProjectLoading] = useState(false);
+  const [projectError, setProjectError] = useState("");
   const [building, setBuilding] = useState<string[] | null>(null);
   const buildAbort = useRef<AbortController | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -475,6 +483,50 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     }
   };
 
+  const openProjectFile = async (path: string) => {
+    setProjectLoading(true);
+    setProjectError("");
+    try {
+      const file = await fetchSourceFile(path);
+      if (!file.exists) throw new Error("That file no longer exists in the repository.");
+      setProjectPath(file.path);
+      setProjectContent(file.content);
+      setProjectOriginal(file.content);
+      setProjectSha(file.sha);
+    } catch (err) {
+      setProjectError(err instanceof Error ? err.message : "Couldn't load that project file.");
+    } finally {
+      setProjectLoading(false);
+    }
+  };
+  const loadProjectFiles = async () => {
+    setProjectLoading(true);
+    setProjectError("");
+    try {
+      const tree = await fetchSourceTree();
+      const filtered = tree.filter((f) => /^(src|tests)\\//.test(f.path) && /\\.(tsx?|jsx?|css|json|md)$/.test(f.path));
+      setProjectFiles(filtered);
+      if (!filtered.length) setProjectError("The project file index returned no editable source files.");
+    } catch (err) {
+      setProjectError(err instanceof Error ? err.message : "Couldn't read the project file list.");
+    } finally {
+      setProjectLoading(false);
+    }
+  };
+  const proposeProjectEdit = async () => {
+    if (!projectPath || projectContent === projectOriginal || !projectSha || !realFix) return;
+    const next: SelfFixProposal = {
+      title: `Edit ${projectPath.split("/").pop()}`,
+      summary: `Prepared a direct source edit to ${projectPath}. It will go through Wilson's safety check and preview; it will not go live automatically.`,
+      request: `Direct source edit: ${projectPath}`,
+      status: "draft",
+      createdAt: new Date().toISOString(),
+      files: [{ path: projectPath, status: "edited", content: projectContent, baseSha: projectSha }],
+      diff: [{ kind: "file", text: projectPath }],
+    };
+    await handoffTested(next);
+  };
+
   const showFix = canUseSelfFix() && !!proposal;
   const onSendForReview = async () => {
     if (!proposal || !canUseSelfFix()) return;
@@ -629,7 +681,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
 
         <div className="tabs" role="tablist" aria-label="Terminal views">
           <button type="button" role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "on" : ""} onClick={() => setTab("terminal")}>Terminal</button>
-          <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>Files / snippets</button>
+          <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => { setTab("files"); if (canUseSelfFix() && mode === "fix" && !projectFiles.length) void loadProjectFiles(); }}>Project files</button>
         </div>
 
         <div className="scroll" id="wterm-scroll" ref={scrollRef}>
@@ -759,6 +811,47 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                 </div>
               </section>
             </>
+          )}
+
+          {fixView !== "review" && fixView !== "live" && mode === "fix" && canUseSelfFix() && tab === "files" && (
+            <section className="stack">
+              <div className="win">
+                <div className="chrome">
+                  <span className="fn">Wilson project · source editor</span>
+                  <span className="sp" />
+                  <button type="button" className="btn ghost" disabled={projectLoading} onClick={() => void loadProjectFiles()}>{projectLoading ? "Loading…" : "Refresh"}</button>
+                </div>
+                <div className="files">
+                  {projectError && <p className="empty" role="alert">{projectError}</p>}
+                  {!projectFiles.length && !projectLoading && <p className="empty">Load the repository source tree to begin editing.</p>}
+                  {projectFiles.map((file) => (
+                    <button type="button" className="file" key={file.path} onClick={() => void openProjectFile(file.path)} aria-current={projectPath === file.path ? "true" : undefined}>
+                      <span className="nm"><b>{file.path}</b><s>{file.size.toLocaleString()} bytes</s></span>
+                      <span className="btn ghost">Open</span>
+                    </button>
+                  ))}
+                </div>
+                {projectPath && (
+                  <div className="project-editor">
+                    <div className="chrome"><span className="fn">{projectPath}</span><span className="sp" /><span className="pill">{projectContent === projectOriginal ? "unchanged" : "modified"}</span></div>
+                    <textarea
+                      aria-label={`Edit ${projectPath}`}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      value={projectContent}
+                      onChange={(e) => setProjectContent(e.target.value)}
+                      className="project-source"
+                    />
+                    <div className="actions">
+                      <button type="button" className="btn run" disabled={projectContent === projectOriginal || !projectSha || fixBusy || !!building} onClick={() => void proposeProjectEdit()}>Prepare change for review</button>
+                      <button type="button" className="btn ghost" disabled={projectContent === projectOriginal} onClick={() => setProjectContent(projectOriginal)}>Discard edits</button>
+                    </div>
+                    <p className="empty">Edits are submitted as a review proposal. They do not change the live site unless you separately approve them.</p>
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {fixView !== "review" && fixView !== "live" && (mode === "python" || !canUseSelfFix()) && tab === "files" && (
