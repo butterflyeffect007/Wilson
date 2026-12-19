@@ -57,22 +57,30 @@ export function parseTime(text: string, now = new Date()): { due: Date | null; r
     const n = /half/i.test(m[1]) ? 0.5 : /^(an?|one)$/i.test(m[1]) ? 1 : Number(m[1]);
     due = new Date(now.getTime() + n * (/^h/i.test(m[2]) ? 3600e3 : 60e3)); s = s.replace(m[0], " ");
   } else {
-    let day = 0;
+    let day = 0, weekday = false;
     if ((m = s.match(/\btomorrow\b/i))) { day = 1; s = s.replace(m[0], " "); }
     else if ((m = s.match(/\btonight\b/i))) { s = s.replace(m[0], " "); if (!/\bat \d/i.test(s)) s += " at 8pm"; }
-    const t = s.match(/\b(?:at|by|@) ?(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)?\b|\b(noon|midnight)\b/i);
+    else if ((m = s.match(/\b(?:on |this |next )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*day\b|\b(?:on |this |next )?(sun|mon|tues?|wed|thu|thurs?|fri|sat)\b(?=\s*(?:at |@ ?)?\d)/i))) {
+      // "Friday", "on Friday", "this Fri 3pm": the next such day (today only if the time is still ahead).
+      const want = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf((m[1] || m[2]).slice(0, 3).toLowerCase());
+      day = (want - now.getDay() + 7) % 7; weekday = true; s = s.replace(m[0], " ");
+    }
+    const t = s.match(/\b(?:at|by|@) ?(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)?(?![\w.])|\b(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)(?![\w])|\b(?:at )?(noon|midnight)\b/i);
     if (t) {
       let h: number, mi = 0;
-      if (t[4]) h = /noon/i.test(t[4]) ? 12 : 0;
+      if (t[7]) h = /noon/i.test(t[7]) ? 12 : 0;
       else {
-        h = Number(t[1]); mi = Number(t[2] || 0); const ap = (t[3] || "").toLowerCase();
+        h = Number(t[1] ?? t[4]); mi = Number((t[2] ?? t[5]) || 0); const ap = (t[3] ?? t[6] ?? "").toLowerCase();
         if (ap.startsWith("p") && h < 12) h += 12; if (ap.startsWith("a") && h === 12) h = 0;
-        if (!ap && h < 12) { const cand = new Date(now); cand.setDate(now.getDate() + day); cand.setHours(h, mi, 0, 0); if (day === 0 && cand <= now) h += 12; if (h >= 24) h -= 12; }
+        if (!ap && h < 12) { const cand = new Date(now); cand.setDate(now.getDate() + day); cand.setHours(h, mi, 0, 0); if (day === 0 && cand <= now) h += 12; else if (!ap && h >= 1 && h <= 6) h += 12; if (h >= 24) h -= 12; }
       }
       due = new Date(now); due.setDate(now.getDate() + day); due.setHours(h, mi, 0, 0);
-      if (day === 0 && due <= now) due.setDate(due.getDate() + 1);
+      if (day === 0 && due <= now) due.setDate(due.getDate() + (weekday ? 7 : 1));
       s = s.replace(t[0], " ");
-    } else if (day) { due = new Date(now); due.setDate(now.getDate() + 1); due.setHours(9, 0, 0, 0); }
+    } else if (day || weekday) {
+      due = new Date(now); due.setDate(now.getDate() + day); due.setHours(9, 0, 0, 0);
+      if (due <= now) due.setDate(due.getDate() + 7);
+    }
   }
   return { due, rest: s.replace(/\s+/g, " ").trim() };
 }
