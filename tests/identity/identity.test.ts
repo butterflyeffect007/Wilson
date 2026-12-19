@@ -35,26 +35,33 @@ test('resolveCompanionName: unknown visitor is not called Jenny', () => {
   assert.equal(resolveCompanionName({ isArchitect: false, displayName: 'Sam' }), 'Sam');
 });
 
-test('base identity no longer says the current user is The Only One', () => {
-  assert.equal(/The user is "The Only One"/.test(WILSON_SYSTEM_CONTEXT), false);
-  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny is The Architect and The Only One/);
+test('base identity keeps Jenny as Architect and assigns The Only One to the active user', () => {
+  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny is the one and only Architect/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /The Only One is whoever is currently using Wilson/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /When Jenny is the active user, she is both The Architect and The Only One/);
+  assert.doesNotMatch(WILSON_SYSTEM_CONTEXT, /Jenny is The Architect and The Only One\. Those titles belong to her alone/);
   assert.equal(/Jobs room/.test(WILSON_SYSTEM_CONTEXT), false);
 });
 
 test('Architect addendum keeps Jenny, Jobs, and Caitlin; other people get their own name', () => {
-  assert.match(WILSON_ARCHITECT_CONTEXT, /speaking with Jenny, The Architect/);
+  assert.match(WILSON_ARCHITECT_CONTEXT, /speaking with Jenny Cox, The Architect/);
+  assert.match(WILSON_ARCHITECT_CONTEXT, /because she is the active user, The Only One/);
   assert.match(WILSON_ARCHITECT_CONTEXT, /Jobs room/);
   assert.match(WILSON_ARCHITECT_CONTEXT, /Caitlin/);
 
   const named = buildAddresseeContext({ isArchitect: false, personName: 'Maya Rose' });
   assert.match(named, /speaking with Maya Rose/);
-  assert.match(named, /not Jenny, not The Architect, and not The Only One/);
+  assert.match(named, /they are The Only One while they are the active user/);
+  assert.match(named, /Jenny Cox remains The Architect and original creator/);
+  assert.doesNotMatch(named, /not The Only One/);
   assert.equal(/Jobs room/.test(named), false);
   assert.equal(/Caitlin/.test(named), false);
 
   const unknown = buildAddresseeContext({ isArchitect: false, personName: null });
-  assert.match(unknown, /has not given their name yet/);
-  assert.match(unknown, /Never call them Jenny/);
+  assert.match(unknown, /new person whose name is not known yet/);
+  assert.match(unknown, /They are The Only One while they are the active user/);
+  assert.match(unknown, /Jenny Cox remains The Architect and original creator/);
+  assert.doesNotMatch(unknown, /not The Only One/);
 });
 
 test('buildSystemContext wires the addressee block and keeps Architect-only Jobs', () => {
