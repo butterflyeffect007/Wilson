@@ -28,6 +28,7 @@
  * the orb's analyser on non-iOS browsers (audioBus.attachAudio bypasses it on iOS/Safari).
  */
 import { attachAudio, detachAudio, getAudioContext, setSpeakingFlag, unlockAudioContext } from "./audioBus";
+import { getToken } from "../accounts/store";
 import { primeScreenAwake } from "./screenAwake";
 import { ensurePuck, getPuckProgress, getPuckState, puckBlockedReason, puckCancel, puckSupported, puckSynth, subscribePuck, waitForPuck } from "./puckVoice";
 import { createOrderedSpeaker, FatalVoiceError, firstSuccess, splitAtPauses, splitToLimit, takeChunks, withRetry } from "./voiceQueue";
@@ -541,7 +542,12 @@ export function geminiUsedToday() { return gToday; }
 /* ---- one request to the locked voice (no fallbacks; retries live in synthPiece) ---- */
 type Engine = { id: VoiceId; type: string; timeoutMs: number; timeoutFor?: (text: string) => number; once: (text: string, signal: AbortSignal) => Promise<Blob> };
 async function post(url: string, body: unknown, signal: AbortSignal) {
-  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  // The Worker only permits server voice for non-Architect accounts when the Architect enables it.
+  // Send the signed-in session so Jenny can still use her Architect voice when that public flag is off.
+  const token = getToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
 }
 /** Microsoft's free endpoint currently synthesizes at roughly real time per stream (the worker splits and
  *  parallelizes), so a long piece needs a length-scaled timeout instead of a flat 14 s that killed it. */
