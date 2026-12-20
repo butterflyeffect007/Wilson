@@ -494,6 +494,10 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
   const onApproveFix = async () => {
     if (!proposal) return;
+    if (realFix && (liveStatus?.check?.state !== "passed" || liveStatus?.preview?.state !== "ready")) {
+      setFixErr("I won't send this live until its safety check passes and its preview is ready.");
+      return;
+    }
     setFixBusy(true); setFixErr("");
     try {
       if (isE2EArchitect() && !cachedIsAdmin()) {
@@ -642,7 +646,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                   <span className="sp" />
                   <span className="pill">{pill}</span>
                 </div>
-                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => {}} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
+                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} canApprove={!realFix || (liveStatus?.check?.state === "passed" && liveStatus?.preview?.state === "ready")} approvalHint={realFix ? (liveStatus?.check?.state !== "passed" ? "Waiting for the safety check to pass." : liveStatus?.preview?.state !== "ready" ? "The safety check passed. Waiting for the live preview to finish building." : undefined) : undefined} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => { if (proposal.previewUrl) setPreviewUrl(proposal.previewUrl); }} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
               </div>
             </section>
           )}
