@@ -98,6 +98,9 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   });
   const [clearAsk, setClearAsk] = useState(false);
   const [draftMsg, setDraftMsg] = useState("");
+  const [agentAttachments, setAgentAttachments] = useState<{ name: string; content: string }[]>([]);
+  const [attachmentError, setAttachmentError] = useState("");
+  const attachmentInput = useRef<HTMLInputElement>(null);
   const [looping, setLooping] = useState(false);
   const [copyMsg, setCopyMsg] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
@@ -436,9 +439,19 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
 
   const sendChat = async () => {
     const text = draftMsg.trim();
-    if (!text || looping || agent.busy) return;
+    if ((!text && !agentAttachments.length) || looping || agent.busy) return;
     setDraftMsg("");
-    if (unified) { void agent.start(text); return; }
+    if (unified) {
+      const attachments = agentAttachments;
+      setAgentAttachments([]);
+      setAttachmentError("");
+      void agent.start(text || "Please inspect and use the attached files.", { attachments });
+      return;
+    }
+    if (agentAttachments.length) {
+      setAttachmentError("File attachments are currently supported in Wilson's agent workspace. Switch to the agent workspace to send these files.");
+      return;
+    }
     const wasPython = mode === "python";
     const wantsFix = !e2eFix && (mode === "fix" || (canUseSelfFix() && isSelfFixIntent(text, { mode })));
     if (wantsFix) {
@@ -494,6 +507,10 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
   const onApproveFix = async () => {
     if (!proposal) return;
+    if (realFix && (liveStatus?.check?.state !== "passed" || liveStatus?.preview?.state !== "ready")) {
+      setFixErr("I won't send this live until its safety check passes and its preview is ready.");
+      return;
+    }
     setFixBusy(true); setFixErr("");
     try {
       if (isE2EArchitect() && !cachedIsAdmin()) {
@@ -642,7 +659,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
                   <span className="sp" />
                   <span className="pill">{pill}</span>
                 </div>
-                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => {}} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
+                <ReviewScreen proposal={{ ...proposal, prUrl: proposal.prUrl || liveStatus?.prUrl }} busy={fixBusy} error={fixErr} checkLine={checkLine} canApprove={!realFix || (liveStatus?.check?.state === "passed" && liveStatus?.preview?.state === "ready")} approvalHint={realFix ? (liveStatus?.check?.state !== "passed" ? "Waiting for the safety check to pass." : liveStatus?.preview?.state !== "ready" ? "The safety check passed. Waiting for the live preview to finish building." : undefined) : undefined} onLater={realFix ? () => { setFixErr(""); setFixView(null); setMode("fix"); } : undefined} onPreview={() => { if (proposal.previewUrl) setPreviewUrl(proposal.previewUrl); }} onApprove={() => void onApproveFix()} onDecline={() => void onDeclineFix()} />
               </div>
             </section>
           )}
@@ -811,6 +828,25 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
             )}
           </div>
           <form className="composer" onSubmit={(e) => { e.preventDefault(); void sendChat(); }}>
+            <input ref={attachmentInput} type="file" multiple hidden accept=".txt,.md,.csv,.json,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.sh,.yml,.yaml,.toml,.log" onChange={async (e) => {
+              const selected = Array.from(e.currentTarget.files || []);
+              e.currentTarget.value = "";
+              if (!selected.length) return;
+              setAttachmentError("");
+              try {
+                if (selected.length + agentAttachments.length > 4) throw new Error("Attach up to four text files per task.");
+                const added = await Promise.all(selected.map(async (file) => {
+                  if (file.size > 8192) throw new Error(`${file.name} is larger than 8 KB. Please attach a smaller text file.`);
+                  const content = await file.text();
+                  if (content.includes("\\0")) throw new Error(`${file.name} appears to be binary. Attach a text-based file.`);
+                  return { name: file.name.replace(/[\\r\\n]/g, "_").slice(0, 120), content };
+                }));
+                const total = [...agentAttachments, ...added].reduce((n, f) => n + f.content.length, 0);
+                if (total > 24000) throw new Error("Attached text is over the 24 KB task limit.");
+                setAgentAttachments((old) => [...old, ...added]);
+              } catch (err) { setAttachmentError(err instanceof Error ? err.message : "Couldn't read that file."); }
+            }} />
+            <button type="button" className="attachb" aria-label="Attach files" title="Attach text files" disabled={looping || agent.busy || !unified} onClick={() => attachmentInput.current?.click()}>＋</button>
             <input
               className="field"
               value={draftMsg}
@@ -826,10 +862,13 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
               disabled={looping || agent.busy}
               autoCapitalize={unified ? "sentences" : undefined}
             />
+            {agentAttachments.length > 0 && <span className="attachment-count" aria-label={`${agentAttachments.length} files attached`}>{agentAttachments.length} file{agentAttachments.length === 1 ? "" : "s"}</span>}
             {agent.busy
               ? <button type="button" className="sendb" data-testid="agent-stop" aria-label="Stop" onClick={agent.stop}>■</button>
               : <button type="submit" className="sendb" disabled={looping || !draftMsg.trim()} aria-label="Send">➤</button>}
           </form>
+          {attachmentError && <p className="attachment-error" role="alert">{attachmentError}</p>}
+          {agentAttachments.length > 0 && <div className="attachment-list">{agentAttachments.map((f, i) => <button key={f.name + i} type="button" onClick={() => setAgentAttachments((old) => old.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>{f.name} ×</button>)}</div>}
         </aside>}
       </div>
       {previewUrl && (

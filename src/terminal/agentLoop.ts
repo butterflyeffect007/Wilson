@@ -8,7 +8,7 @@ const WILSON_PROXY_URL: string =
   ((import.meta.env.VITE_WILSON_PROXY_URL as string | undefined)?.trim()) ||
   "https://wilson-proxy.butterflyeffect007.workers.dev";
 
-export const MAX_PASSES = 3;
+export const MAX_PASSES = 8;
 
 export const TERMINAL_SYSTEM = `You are Wilson, and you are in Wilson's Terminal — a shared Python room that runs on Jenny's phone via Pyodide (numpy, matplotlib, and micropip are already available; the filesystem and network are limited).
 When she asks you to write or change code:

@@ -11,7 +11,7 @@ const WILSON_PROXY_URL: string =
   "https://wilson-proxy.butterflyeffect007.workers.dev";
 
 // Keep the client in sync with the Worker agent's hard limit.
-export const MAX_AGENT_STEPS = 8;
+export const MAX_AGENT_STEPS = 16;
 
 export type AgentAction = {
   action: "run" | "done" | "ask" | "selffix" | "handoff" | "mcp_result";

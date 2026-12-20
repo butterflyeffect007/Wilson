@@ -45,7 +45,7 @@ export function ProposalCard({ proposal, busy, error, onReview, onDiscard, lifte
   );
 }
 
-export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDecline, checkLine, onLater }: {
+export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDecline, checkLine, canApprove = true, approvalHint, onLater }: {
   proposal: SelfFixProposal;
   busy?: boolean;
   error?: string;
@@ -53,6 +53,8 @@ export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDe
   onApprove: () => void;
   onDecline: () => void;
   checkLine?: string;
+  canApprove?: boolean;
+  approvalHint?: string;
   onLater?: () => void;
 }) {
   return (
@@ -76,9 +78,9 @@ export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDe
       <div className="section-label">Full diff</div>
       <DiffView lines={proposal.diff} full />
 
-      <a className="preview-link" href={proposal.previewUrl || "#"} target={proposal.previewUrl ? "_blank" : undefined} rel="noopener" onClick={(e) => { if (!proposal.previewUrl) { e.preventDefault(); onPreview(); } }}>
+      <button type="button" className="preview-link" disabled={!proposal.previewUrl} onClick={onPreview}>
         Preview it first <span className="arrow">→</span>
-      </a>
+      </button>
       {(proposal.prUrl || checkLine) && (
         <p className="review-extra">
           {proposal.prUrl && <a href={proposal.prUrl} target="_blank" rel="noopener">Pull request #{proposal.prNumber} on GitHub ↗</a>}
@@ -86,9 +88,10 @@ export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDe
         </p>
       )}
       <p className="note">Nothing changes until you approve.</p>
+      {approvalHint && <p className="note" role="status">{approvalHint}</p>}
       {error && <p className="note warn">{error}</p>}
       <div className="cta-row">
-        <button type="button" className="btn approve" disabled={busy} onClick={onApprove}>{busy ? "Shipping…" : "Approve & go live"}</button>
+        <button type="button" className="btn approve" disabled={busy || !canApprove} onClick={onApprove}>{busy ? "Shipping…" : canApprove ? "Approve & go live" : "Waiting for checks"}</button>
         <button type="button" className="btn decline" disabled={busy} onClick={onDecline}>Decline</button>
       </div>
       {onLater && <button type="button" className="btn later" disabled={busy} onClick={onLater}>Not now — keep it waiting</button>}
