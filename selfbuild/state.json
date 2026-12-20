@@ -27,18 +27,15 @@
     }
   },
   "lastRun": {
-    "at": "2026-12-19T14:02:24.373Z",
+    "at": "2026-12-20T14:00:38.786Z",
     "trigger": "cron",
     "ok": true,
-    "itemId": "briefing-text",
-    "prNumber": 164,
-    "title": "Add morning briefing text generator",
-    "model": "gemini-3.5-flash-lite"
+    "skipped": "2 changes are already waiting for you"
   },
-  "cronDay": "2026-12-19",
+  "cronDay": "2026-12-20",
   "manual": {
     "day": "2026-11-30",
     "count": 1
   },
-  "updatedAt": "2026-12-19T14:02:24.373Z"
+  "updatedAt": "2026-12-20T14:00:38.786Z"
 }
