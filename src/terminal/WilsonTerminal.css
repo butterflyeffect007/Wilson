@@ -663,3 +663,11 @@
   .wterm-preview{flex:1 0 38%;min-height:280px;border-left:0;border-top:1px solid rgba(160,110,230,.32)}
   .wterm-preview iframe{min-height:280px}
 }
+
+/* File handoff controls for the unified agent workspace. */
+.wterm .attachb{flex:0 0 40px;min-width:40px;height:40px;border:1px solid rgba(190,150,245,.35);border-radius:12px;background:rgba(90,55,130,.2);color:#F4E9FF;font-size:22px;cursor:pointer}
+.wterm .attachb:disabled{opacity:.4;cursor:not-allowed}
+.wterm .attachment-count{font-size:11px;color:#DCC7F5;white-space:nowrap}
+.wterm .attachment-list{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px}
+.wterm .attachment-list button{border:1px solid rgba(190,150,245,.35);border-radius:9px;background:rgba(90,55,130,.18);color:#F4E9FF;padding:5px 8px;font-size:11px}
+.wterm .attachment-error{color:#ffb9c6;font-size:12px;padding:4px 12px;margin:0}
