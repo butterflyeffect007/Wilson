@@ -369,7 +369,9 @@
   display:inline-flex;align-items:center;gap:6px;
   color:#FCBC7E;font-size:13px;font-weight:500;
   text-decoration:none;margin:12px 0 0;position:relative;z-index:2;
+  border:0;background:transparent;padding:0;font:inherit;cursor:pointer;
 }
+.preview-link:disabled{opacity:.45;cursor:not-allowed}
 .wterm .preview-link .arrow{color:#8FD3EE}
 .wterm .note{
   font-size:11px;color:var(--soft);text-align:center;margin:10px 0 12px;line-height:1.4;
