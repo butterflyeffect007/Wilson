@@ -125,9 +125,11 @@ export function useTerminalAgent(hooks: AgentHooks) {
     return () => ctl.abort();
   }, [patch]);
 
-  const start = useCallback(async (text: string, opts?: { quietUser?: boolean }) => {
+  const start = useCallback(async (text: string, opts?: { quietUser?: boolean; attachments?: { name: string; content: string }[] }) => {
     const goal = text.trim();
-    if (!goal || abort.current) return;
+    if ((!goal && !opts?.attachments?.length) || abort.current) return;
+    const attachmentContext = (opts?.attachments || []).map((f) => `\n\n[ATTACHED FILE: ${f.name}]\n${f.content}\n[END ATTACHED FILE]`).join("");
+    const agentGoal = goal + attachmentContext;
     const ctl = new AbortController();
     abort.current = ctl;
     setBusy(true);
@@ -146,7 +148,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
         return;
       }
       if (!opts?.quietUser) pushChat("user", goal);
-      turns.current = [...turns.current, { role: "user", text: goal }];
+      turns.current = [...turns.current, { role: "user", text: agentGoal }];
       let steps = 0;
       let lastStdout = "";
       for (let guard = 0; guard < MAX_AGENT_STEPS + 4; guard++) {
