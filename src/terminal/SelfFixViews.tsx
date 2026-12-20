@@ -45,7 +45,7 @@ export function ProposalCard({ proposal, busy, error, onReview, onDiscard, lifte
   );
 }
 
-export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDecline, checkLine, onLater }: {
+export function ReviewScreen({ proposal, busy, error, onPreview, onApprove, onDecline, checkLine, canApprove = true, approvalHint, onLater }: {
   proposal: SelfFixProposal;
   busy?: boolean;
   error?: string;
