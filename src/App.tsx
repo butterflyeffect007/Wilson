@@ -1811,7 +1811,7 @@ export default function App() {
                       msg.role === "assistant" ? "msg-wilson" : "msg-user"
                     }`}
                   >
-                    <div className="text-violet-950/90 whitespace-pre-wrap break-words">
+                    <div className={`${msg.role === "assistant" ? "wl-assistant-copy" : "text-violet-950/90"} whitespace-pre-wrap break-words`}>
                       <ErrorBoundary label="this message" compact><Markdown text={msg.content} highlight={findTerm} /></ErrorBoundary>
                       {streamingId === msg.id && (
                         <span className="inline-block w-1.5 h-4 align-middle bg-violet-400/70 animate-pulse ml-0.5" />
