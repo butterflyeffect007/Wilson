@@ -1088,3 +1088,7 @@ html:not(.dark) .wl-more-item { color: rgba(76, 29, 110, 0.9); }
 
 /* Smoother message flow */
 [data-chat-scroller] { scroll-behavior: smooth; }
+
+
+/* Assistant copy follows the Wilson spectrum; never fall back to near-black text. */
+.wl-assistant-copy { color: var(--wl-text) !important; }
