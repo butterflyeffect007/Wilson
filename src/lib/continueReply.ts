@@ -4,10 +4,10 @@
  */
 
 /** Safety cap sent as max_tokens. High enough that thinking cannot eat a full answer; the app also continues. */
-export const REPLY_MAX_TOKENS = 16384;
+export const REPLY_MAX_TOKENS = 4096;
 
 /** How many automatic continue passes after the first stream. */
-export const MAX_CONTINUES = 3;
+export const MAX_CONTINUES = 1;
 
 /** Wait this long for a continue stream before first attaching it, so overlap can be trimmed. */
 export const CONTINUE_HOLD_CHARS = 100;
