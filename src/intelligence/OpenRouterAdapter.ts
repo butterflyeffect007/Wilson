@@ -8,6 +8,7 @@ import type { ModelResponse } from "./ModelResponse";
 import { getToken } from "../accounts/store";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const STREAM_IDLE_TIMEOUT_MS = 45_000;
 
 type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
 
@@ -201,7 +202,7 @@ export class OpenRouterAdapter implements ModelAdapter {
       const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
       if (!line || line.startsWith(":") || !line.startsWith("data: ")) return false;
       const json = line.slice(6).trim();
-      if (json === "[DONE]") return true;
+      if (json === "[DONE]") { finishReason = finishReason || "stop"; return true; }
       let parsed: any;
       try {
         parsed = JSON.parse(json);
@@ -225,6 +226,7 @@ export class OpenRouterAdapter implements ModelAdapter {
       return false;
     };
 
+    let activeReader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
       const response = await fetch(this.url, {
         method: "POST",
@@ -237,11 +239,24 @@ export class OpenRouterAdapter implements ModelAdapter {
       if (!response.body) throw new OpenRouterError("Empty response body", 502);
 
       const reader = response.body.getReader();
+      activeReader = reader;
       const decoder = new TextDecoder();
       let buffer = "";
       let done = false;
       while (!done) {
-        const { done: rDone, value } = await reader.read();
+        let idleTimer: ReturnType<typeof setTimeout> | undefined;
+        const readResult = await Promise.race([
+          reader.read(),
+          new Promise<never>((_, reject) => {
+            idleTimer = setTimeout(() => reject(new OpenRouterError(
+              "Wilson’s response stream stopped sending data.",
+              504,
+              "wilson_stream_idle",
+              "The response stalled before it finished. Please retry; your conversation is still here.",
+            )), STREAM_IDLE_TIMEOUT_MS);
+          }),
+        ]).finally(() => { if (idleTimer !== undefined) clearTimeout(idleTimer); });
+        const { done: rDone, value } = readResult;
         if (rDone) {
           buffer += decoder.decode();
           break;
@@ -260,6 +275,9 @@ export class OpenRouterAdapter implements ModelAdapter {
       if (!done && buffer.trim()) handleLine(buffer);
     } catch (e) {
       if ((e as Error).name === "AbortError") return { text, finishReason: "aborted", model, degraded };
+      if (e instanceof OpenRouterError && e.code === "wilson_stream_idle" && activeReader) {
+        void activeReader.cancel(e).catch(() => {});
+      }
       throw e;
     }
     return { text, finishReason, model, degraded };
