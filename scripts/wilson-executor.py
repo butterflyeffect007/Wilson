@@ -112,15 +112,15 @@ def request_live_approval():
 
 # ADDITION: verify the pushed commit and the public Pages response.
 def deploy_and_verify():
+    commit_and_push()
+
     local_head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=WORKSPACE_DIR,
         capture_output=True, text=True
     )
     if local_head.returncode != 0:
-        print("[FAIL] Could not identify the local commit.")
+        print("[FAIL] Could not identify the committed local revision.")
         return False
-
-    commit_and_push()
 
     remote_head = subprocess.run(
         ["git", "ls-remote", "origin", f"refs/heads/{BRANCH}"],
