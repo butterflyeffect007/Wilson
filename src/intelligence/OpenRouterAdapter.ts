@@ -160,11 +160,12 @@ export class OpenRouterAdapter implements ModelAdapter {
     );
   }
 
-  async generate(request: ModelRequest): Promise<ModelResponse> {
+  async generate(request: ModelRequest, signal?: AbortSignal): Promise<ModelResponse> {
     const response = await fetch(this.url, {
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify(this.buildBody(request, false)),
+      signal,
     });
     if (!response.ok) await this.fail(response);
     rememberWilsonHeaders(response);
@@ -277,6 +278,19 @@ export class OpenRouterAdapter implements ModelAdapter {
       if ((e as Error).name === "AbortError") return { text, finishReason: "aborted", model, degraded };
       if (e instanceof OpenRouterError && e.code === "wilson_stream_idle" && activeReader) {
         void activeReader.cancel(e).catch(() => {});
+      }
+      // Mobile Safari can lose an SSE connection before the first token even when
+      // the Worker/provider completed the request. Retry that case once without
+      // streaming; never replay after text has appeared, which could duplicate it.
+      if (!text && !signal?.aborted && (e instanceof TypeError || (e instanceof OpenRouterError && e.code === "wilson_stream_idle"))) {
+        const fallback = await this.generate(request, signal);
+        onDelta(fallback.text);
+        return {
+          text: fallback.text,
+          finishReason: fallback.finishReason ?? "stop",
+          model: fallback.model || model,
+          degraded,
+        };
       }
       throw e;
     }
