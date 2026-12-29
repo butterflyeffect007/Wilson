@@ -74,6 +74,17 @@ export async function syncLoops(summary: string) {
   if (!text) return;
   try { await fetch(`${WILSON_PROXY_URL}/admin/loops`, { method: "POST", headers: { Authorization: `Bearer ${storedAdminKey()}`, "Content-Type": "application/json" }, body: JSON.stringify({ text }) }); } catch { /* offline */ }
 }
+/** Read the latest Architect note for the profile view, even after its popup was dismissed. */
+export async function fetchLatestNote(): Promise<{ text: string; ts: string } | null> {
+  if (!cachedIsAdmin()) return null;
+  try {
+    const r = await fetch(`${WILSON_PROXY_URL}/admin/note`, { headers: { Authorization: `Bearer ${storedAdminKey()}` } });
+    const d = r.ok ? await r.json() : null;
+    const n = d?.note;
+    return n?.text && n?.ts ? { text: n.text, ts: n.ts } : null;
+  } catch { return null; }
+}
+
 export async function fetchUnseenNote(): Promise<{ text: string; ts: string } | null> {
   if (!cachedIsAdmin() || !nightlyOptIn()) return null;
   try {
