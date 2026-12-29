@@ -497,7 +497,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
   };
 
   const openProjectFile = async (path: string) => {
-    if (!/^((src|tests)\\/)[^\\r\\n]*\\.(tsx?|jsx?|css|json|md)$/.test(path)) {
+    if (!/^((src|tests)\/)[^\r\n]*\.(tsx?|jsx?|css|json|md)$/.test(path)) {
       setProjectError("That path is outside the editable source area.");
       return;
     }
@@ -522,7 +522,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
     setProjectError("");
     try {
       const tree = await fetchSourceTree();
-      const filtered = tree.filter((f) => /^(src|tests)\\//.test(f.path) && /\\.(tsx?|jsx?|css|json|md)$/.test(f.path));
+      const filtered = tree.filter((f) => /^(src|tests)\//.test(f.path) && /\.(tsx?|jsx?|css|json|md)$/.test(f.path));
       setProjectFiles(filtered);
       if (!filtered.length) setProjectError("The project file index returned no editable source files.");
     } catch (err) {
