@@ -16,7 +16,7 @@ export const DEFAULT_WILSON_POLICY: WilsonPolicy = {
   preferredEngine: {
     provider: "openrouter",
     // Must match the model allowlist in the live Wilson chat gateway.
-    model: "google/gemma-4-26b-a4b-it:free",
+    model: "openrouter/free",
   },
 };
 
