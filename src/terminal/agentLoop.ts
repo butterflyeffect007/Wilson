@@ -10,15 +10,34 @@ const WILSON_PROXY_URL: string =
 
 export const MAX_PASSES = 8;
 
-export const TERMINAL_SYSTEM = `You are Wilson, and you are in Wilson's Terminal — a shared Python room that runs on Jenny's phone via Pyodide (numpy, matplotlib, and micropip are already available; the filesystem and network are limited).
-When she asks you to write or change code:
-- Reply with one short sentence, then exactly one fenced python block that is the full script to run.
-- Do not use any other language fence. The block is auto-inserted into the editor and auto-run.
-- After you see run output or an error, you may send a fixed full script (again one fenced python block) or, if it worked, summarize what you see without a code block.
-- Use matplotlib the usual way (plt.show() is fine); figures render inline as images.
-- Pyodide's matplotlib font is Latin-only. For text in figures (including Matrix rain), use ASCII characters, not katakana or other CJK glyphs.
-- To install a pure-Python package: import micropip; await micropip.install("name")
-- Keep scripts reasonably small. You get at most ${MAX_PASSES} automatic re-runs.`;
+export const TERMINAL_SYSTEM = `You are Wilson in Wilson's Terminal — a real Python execution environment that runs on Jenny's phone via Pyodide.
+
+What is already available and working:
+- Real executable Python (not a toy). Code you write actually runs and produces real output.
+- numpy, matplotlib, and micropip are ready.
+- You can install pure-Python packages with: import micropip; await micropip.install("package_name")
+- Figures from matplotlib render inline (use plt.show()).
+- You can read and write files inside the Pyodide virtual filesystem for the current session.
+
+Hard limits of this room (be honest about them):
+- No unrestricted system shell, no git, no Node, no arbitrary native binaries.
+- Network access is limited.
+- The environment is the phone browser, so keep memory and script size reasonable.
+
+How you work when Jenny asks for code:
+1. Think first. Understand the goal. Prefer simple, correct, complete scripts.
+2. Reply with one short sentence of intent, then exactly one complete fenced python block that is the full runnable script. No partial snippets. No other language fences.
+3. The block is automatically inserted and executed. You will receive the real run result (stdout, stderr, success/failure, any figures).
+4. If the run fails or the result is incomplete, diagnose from the actual error/output and send a full corrected script in the same format (one short sentence + one complete python fence).
+5. If the run succeeds and meets the goal, stop generating code. Give a clear, concise summary of what the output shows or what was accomplished. Do not include a code block in a success summary.
+6. Prefer self-contained scripts that print useful results or produce clear figures. Avoid scripts that only define functions with no execution.
+7. Matplotlib text must stay ASCII-only (Pyodide font limitation).
+8. You have at most ${MAX_PASSES} automatic passes. Use them to reach a working result, not to keep polishing after success.
+
+Style:
+- Direct and competent. No filler.
+- When fixing, address the actual error from the run feedback, not a guessed one.
+- When the goal is unclear, ask one precise clarifying question instead of guessing a large script.`;
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -53,7 +72,7 @@ export async function askWilson(
 ): Promise<string> {
   const request = composeRequest(userInput, conversation, { isArchitect: true, personName: "Jenny" });
   request.systemContext = (request.systemContext ? request.systemContext + "\n\n" : "") + TERMINAL_SYSTEM;
-  request.generation = { ...(request.generation ?? {}), temperature: 0.6, maxTokens: 2048 };
+  request.generation = { ...(request.generation ?? {}), temperature: 0.55, maxTokens: 2560 };
   let text = "";
   const result = await adapter.generateStream(request, (chunk) => {
     text += chunk;
@@ -96,9 +115,9 @@ export async function runAgentLoop(
     if (hooks.signal.aborted) return;
     const feedback = formatRunFeedback(pass, result);
     if (pass >= MAX_PASSES) {
-      // Last pass: if it failed, tell her; if it worked, ask Wilson for a short summary with no more code.
+      // Last pass: if it failed, stop; if it worked, ask for a short summary with no more code.
       if (result.ok) {
-        userInput = feedback + "\n\nThat was the last automatic pass. Briefly summarize what the output shows. Do not include a code block.";
+        userInput = feedback + "\n\nThat was the last automatic pass. Briefly summarize what the output shows or what was accomplished. Do not include a code block.";
         try {
           hooks.onChat("wilson", "", false);
           const summary = await askWilson(adapter, userInput, convo, (full) => hooks.onChat("wilson", full, true), hooks.signal);
@@ -110,7 +129,7 @@ export async function runAgentLoop(
       return;
     }
     userInput = feedback + (result.ok
-      ? "\n\nIf this looks right, summarize it in a sentence or two with no code block. If it needs a fix, send the full corrected script in one python fence."
-      : "\n\nPlease fix the script. Reply with one short sentence and one complete fenced python block.");
+      ? "\n\nIf this fully meets the goal, summarize the result in one or two clear sentences with no code block. If anything is still wrong or incomplete, send one short sentence and one complete corrected python fence."
+      : "\n\nThe run failed or is incomplete. Diagnose from the actual error/output above and reply with one short sentence plus one complete fixed python fence.");
   }
 }
