@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errText, type AcctUser } from "./api";
 import { updateUser } from "./store";
+import { fetchLatestNote } from "../lib/admin";
 import { RecoveryCodeScreen } from "./AuthPages";
 import { Avatar, Check, Foot, Password, Top, go, when } from "./ui";
 
@@ -18,11 +19,21 @@ export function AccountPage({ user, onClose, onSignOut, syncNote, notice }: { us
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [newCode, setNewCode] = useState<string | null>(null);
+  const [latestNote, setLatestNote] = useState<{ text: string; ts: string } | null>(null);
+  const [noteLoading, setNoteLoading] = useState(false);
+  const refreshLatestNote = async () => {
+    setNoteLoading(true);
+    try { setLatestNote(await fetchLatestNote()); } finally { setNoteLoading(false); }
+  };
 
   useEffect(() => {
     if (!user) return;
     void api<{ user: AcctUser; unread_replies: number; beta_request: string | null }>("/acct/me").then((d) => { setUnread(d.unread_replies); setBetaReq(d.beta_request); updateUser(d.user); }).catch(() => {});
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (user?.architect) void refreshLatestNote();
+  }, [user?.id, user?.architect]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (p: Panel) => { setPanel(panel === p ? null : p); setErr(null); setOk(null); setPw(""); setPw2(""); setClaim(""); };
   const run = async (f: () => Promise<void>) => { setBusy(true); setErr(null); setOk(null); try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
 
@@ -59,6 +70,22 @@ export function AccountPage({ user, onClose, onSignOut, syncNote, notice }: { us
         <button type="button" className="li link" style={{ width: "100%", color: "var(--text)" }} onClick={() => go("#message")}>✉️ <span style={{ flex: 1, textAlign: "left" }}>Message the Architect{unread ? <span className="pill on" style={{ marginLeft: 8 }}>{unread} new repl{unread === 1 ? "y" : "ies"}</span> : null}</span>›</button>
         {!user.architect && <button type="button" className="li link" style={{ width: "100%", color: "var(--text)" }} onClick={() => go("#beta")}>✨ <span style={{ flex: 1, textAlign: "left" }}>Beta testing{user.beta ? " · you're in" : betaReq === "pending" ? " · request sent" : ""}</span>›</button>}
       </div>
+
+      {user.architect && <>
+        <div className="sec">Updates &amp; Notes</div>
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <b style={{ fontWeight: 500 }}>While You Were Away</b>
+            <button type="button" className="tiny link" onClick={() => void refreshLatestNote()} disabled={noteLoading} aria-label="Refresh latest Architect note">
+              {noteLoading ? "Checking…" : "Refresh"}
+            </button>
+          </div>
+          {latestNote ? <>
+            <div className="tiny soft" style={{ marginTop: 6 }}>{Number.isFinite(Date.parse(latestNote.ts)) ? new Date(latestNote.ts).toLocaleString() : latestNote.ts}</div>
+            <div style={{ maxHeight: "min(42vh, 22rem)", overflowY: "auto", overscrollBehavior: "contain", whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 10, paddingRight: 4, lineHeight: 1.65 }} tabIndex={0} aria-label="Latest Architect update">{latestNote.text}</div>
+          </> : <div className="small soft" style={{ marginTop: 8 }}>{noteLoading ? "Loading your latest note…" : "No overnight note is available yet. Notes remain private to the Architect account."}</div>}
+        </div>
+      </>}
 
       <div className="sec">Security</div>
       <div className="card">
