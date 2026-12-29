@@ -169,7 +169,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
           continue;
         }
         if (a.action === "run" && a.script && steps < MAX_AGENT_STEPS) {
-          if (a.say) pushChat("wilson", a.say);
+          // Model narration is withheld until the VM returns a verified exit code.
           const card: StepCard = { id: `s${Date.now()}${guard}`, script: a.script, why: a.why, status: "proposed" };
           addCard(card);
           const go = autoRef.current ? true : await new Promise<boolean>((res) => {
@@ -194,6 +194,7 @@ export function useTerminalAgent(hooks: AgentHooks) {
             pushChat("wilson", `I couldn't verify that step's result, so I stopped the workflow rather than building on an unknown state. ${String(r.stderr || "").slice(0, 500)}`.trim());
             return;
           }
+          if (a.say) pushChat("wilson", a.say);
           continue;
         }
         if (a.action === "handoff") {
