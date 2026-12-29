@@ -35,25 +35,30 @@ test('resolveCompanionName: unknown visitor is not called Jenny', () => {
   assert.equal(resolveCompanionName({ isArchitect: false, displayName: 'Sam' }), 'Sam');
 });
 
-test('base identity no longer says the current user is The Only One', () => {
-  assert.equal(/The user is "The Only One"/.test(WILSON_SYSTEM_CONTEXT), false);
-  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny is The Architect and The Only One/);
+test('base identity assigns The Only One to whoever is currently using Wilson', () => {
+  assert.match(WILSON_SYSTEM_CONTEXT, /Jenny is The Architect/);
+  assert.match(WILSON_SYSTEM_CONTEXT, /whoever is currently using you is The Only One/i);
+  assert.match(WILSON_SYSTEM_CONTEXT, /private and separate/);
+  assert.equal(/Jenny is The Architect and The Only One/.test(WILSON_SYSTEM_CONTEXT), false);
   assert.equal(/Jobs room/.test(WILSON_SYSTEM_CONTEXT), false);
 });
 
 test('Architect addendum keeps Jenny, Jobs, and Caitlin; other people get their own name', () => {
   assert.match(WILSON_ARCHITECT_CONTEXT, /speaking with Jenny, The Architect/);
+  assert.match(WILSON_ARCHITECT_CONTEXT, /Jenny is the original Architect, and she is also The Only One when she is the active user/);
   assert.match(WILSON_ARCHITECT_CONTEXT, /Jobs room/);
   assert.match(WILSON_ARCHITECT_CONTEXT, /Caitlin/);
 
   const named = buildAddresseeContext({ isArchitect: false, personName: 'Maya Rose' });
   assert.match(named, /speaking with Maya Rose/);
-  assert.match(named, /not Jenny, not The Architect, and not The Only One/);
+  assert.match(named, /They are The Only One during this interaction/);
+  assert.match(named, /not Jenny and not The Architect/);
   assert.equal(/Jobs room/.test(named), false);
   assert.equal(/Caitlin/.test(named), false);
 
   const unknown = buildAddresseeContext({ isArchitect: false, personName: null });
   assert.match(unknown, /has not given their name yet/);
+  assert.match(unknown, /They are The Only One during this interaction/);
   assert.match(unknown, /Never call them Jenny/);
 });
 
