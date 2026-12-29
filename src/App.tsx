@@ -197,7 +197,25 @@ export default function App() {
     window.addEventListener("wilson-state-refreshed", f);
     return () => window.removeEventListener("wilson-state-refreshed", f);
   }, []);
-  useEffect(() => { if (isAdmin && nightly) { const t = setTimeout(() => void fetchUnseenNote().then(setAwayNote), 2500); return () => clearTimeout(t); } }, [isAdmin, nightly]);
+  useEffect(() => {
+    if (!isAdmin || !nightly) return;
+    let active = true;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetchUnseenNote().then((note) => { if (active && note) setAwayNote(note); });
+    };
+    const initial = window.setTimeout(refresh, 1200);
+    const interval = window.setInterval(refresh, 5 * 60 * 1000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [isAdmin, nightly]);
   const [soyDraft, setSoyDraft] = useState<string | null>(null);
   const [qmem, setQmem] = useState<QuietMemory>(() => loadQuietMemory());
   const [qmemOpen, setQmemOpen] = useState(false);
@@ -1243,10 +1261,10 @@ export default function App() {
       {feedback && <ErrorBoundary label="feedback" compact><FeedbackSheet target={feedback} onClose={() => setFeedback(null)} /></ErrorBoundary>}
       {showAdmin && isAdmin && <ErrorBoundary label="Architect view"><AdminPanel messages={activeThread?.messages ?? []} busy={busy} onSend={(x) => void sendMessage(x)} onClose={() => setShowAdmin(false)} onSignOut={() => { setIsAdmin(false); setShowAdmin(false); }} onDashboard={() => { setShowAdmin(false); location.hash = "#architect"; }} /></ErrorBoundary>}
       {awayNote && (
-        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[55] w-[min(92vw,30rem)] glass-strong rounded-2xl px-4 py-3 shadow-lg text-[15px] leading-[1.65] text-violet-950/90">
-          <div className="text-[11px] tracking-[0.12em] text-violet-500 mb-1">WHILE YOU WERE AWAY</div>
-          <div className="whitespace-pre-wrap">{awayNote.text}</div>
-          <div className="flex gap-4 mt-2 text-[13px]">
+        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[55] w-[min(92vw,30rem)] max-h-[min(42vh,22rem)] glass-strong rounded-2xl px-4 py-3 shadow-lg text-[15px] leading-[1.65] text-violet-950/90 flex flex-col">
+          <div className="text-[11px] tracking-[0.12em] text-violet-500 mb-1 shrink-0">WHILE YOU WERE AWAY</div>
+          <div className="whitespace-pre-wrap overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1">{awayNote.text}</div>
+          <div className="flex gap-4 mt-2 text-[13px] shrink-0">
             <button type="button" className="underline text-violet-700" onClick={() => { markNoteSeen(awayNote.ts); setInput(`About your note: `); setAwayNote(null); }}>Talk about it</button>
             <button type="button" className="underline text-violet-500" onClick={() => { markNoteSeen(awayNote.ts); setAwayNote(null); }}>Got it</button>
           </div>
