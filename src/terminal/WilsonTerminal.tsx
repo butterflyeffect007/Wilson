@@ -703,7 +703,7 @@ export default function WilsonTerminal({ allowed, onClose }: { allowed: boolean;
 
         <div className="tabs" role="tablist" aria-label="Terminal views">
           <button type="button" role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "on" : ""} onClick={() => setTab("terminal")}>Terminal</button>
-          <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => { setTab("files"); if (realFix && mode === "fix" && !projectFiles.length) void loadProjectFiles(); }}>Project files</button>
+          <button type="button" role="tab" aria-selected={tab === "files"} className={tab === "files" ? "on" : ""} onClick={() => { setTab("files"); if (realFix && mode === "fix" && !projectFiles.length) void loadProjectFiles(); }}>{realFix ? "Project files" : "Files / snippets"}</button>
         </div>
 
         <div className="scroll" id="wterm-scroll" ref={scrollRef}>
