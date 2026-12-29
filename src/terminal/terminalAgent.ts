@@ -25,12 +25,20 @@ export type AgentTurn =
   | { role: "mcp"; server: string; tool: string; text: string };
 
 export async function agentStep(turns: AgentTurn[], steps: number, signal?: AbortSignal): Promise<AgentAction> {
-  const res = await fetch(`${WILSON_PROXY_URL}/admin/shell/agent`, {
-    method: "POST",
-    signal,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${storedAdminKey()}` },
-    body: JSON.stringify({ turns, steps }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${WILSON_PROXY_URL}/admin/shell/agent`, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${storedAdminKey()}` },
+      body: JSON.stringify({ turns, steps }),
+    });
+  } catch (error) {
+    if ((error as Error)?.name === "AbortError") throw error;
+    const detail = error instanceof Error ? error.message : String(error);
+    const origin = typeof window !== "undefined" ? window.location.origin : "unknown";
+    throw new Error(`Terminal agent could not reach the Wilson proxy from ${origin}. Browser network/CORS failure: ${detail}. No VM command was dispatched.`);
+  }
   const data = (await res.json().catch(() => ({}))) as AgentAction & { error?: string; diagnostic?: string };
   if (res.status === 401) throw new Error("Only the Architect can do this. Sign in as Architect again.");
   if (!res.ok) {
