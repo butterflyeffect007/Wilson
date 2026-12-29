@@ -101,7 +101,20 @@ export function useTerminalAgent(hooks: AgentHooks) {
           return { code: r.code, stdout: r.stdout || "", stderr: r.stderr || "", ms: r.ms || 0, truncated: r.truncated };
         }
         patch(card.id, { status: r.status === "queued" ? "queued" : "running" });
-      } catch { /* blip: keep polling */ }
+      } catch (e) {
+        // Retry transient transport failures briefly, but never hide a concrete
+        // HTTP/API error (for example GitHub Actions 403 on job-log access).
+        const message = e instanceof Error ? e.message : String(e);
+        const transient = e instanceof TypeError || /Root shell error \((?:408|425|429|500|502|503|504)\)/.test(message);
+        const failures = (card as StepCard & { pollFailures?: number }).pollFailures || 0;
+        if (transient && failures < 2) {
+          (card as StepCard & { pollFailures?: number }).pollFailures = failures + 1;
+          await sleep(1500, signal);
+          continue;
+        }
+        patch(card.id, { status: "error", code: null, error: message, stderr: message });
+        return { code: null, stdout: "", stderr: message, ms: Date.now() - t0 };
+      }
     }
   };
 
