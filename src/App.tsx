@@ -1247,7 +1247,7 @@ export default function App() {
       )}
       {callOpen && <ErrorBoundary label="Talk with Wilson"><TalkCall micReady={callMicRef.current} send={sendForCall} getSpokenText={getCallSpokenText} cancelReply={cancelCallReply} onClose={closeCall} vibe={vibe} /></ErrorBoundary>}
       {showGematria && <ErrorBoundary label="Gematria Observatory"><GematriaObservatory onClose={() => setShowGematria(false)} /></ErrorBoundary>}
-      {showTerminal && <ErrorBoundary label="Wilson's Terminal"><WilsonTerminal allowed={canOpenTerminal(isAdmin)} onClose={() => setShowTerminal(false)} /></ErrorBoundary>}
+      {showTerminal && <ErrorBoundary label="Wilson's Terminal"><WilsonTerminal allowed={canOpenTerminal(isAdmin || !!acctUser?.architect)} onClose={() => setShowTerminal(false)} /></ErrorBoundary>}
       {orgTab && <ErrorBoundary label="organizer" compact><Organizer tab={orgTab} onTab={setOrgTab} onClose={() => setOrgTab(null)} /></ErrorBoundary>}
       {dueBanner.length > 0 && !orgTab && (
         <div className="fixed z-[45] left-3 right-3 top-[max(4.25rem,calc(env(safe-area-inset-top)+3.5rem))] max-w-lg mx-auto glass-strong rounded-2xl px-4 py-3 flex items-start gap-3 shadow-lg">
