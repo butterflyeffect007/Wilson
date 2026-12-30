@@ -294,6 +294,19 @@ export class OpenRouterAdapter implements ModelAdapter {
       }
       throw e;
     }
+    // Some mobile transports terminate SSE with a clean EOF before delivering
+    // any token. Treat that as a failed stream and retry once via non-streaming,
+    // just like a pre-token network error. Never replay after text was emitted.
+    if (!text && !signal?.aborted) {
+      const fallback = await this.generate(request, signal);
+      onDelta(fallback.text);
+      return {
+        text: fallback.text,
+        finishReason: fallback.finishReason ?? "stop",
+        model: fallback.model || model,
+        degraded,
+      };
+    }
     return { text, finishReason, model, degraded };
   }
 
