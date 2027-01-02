@@ -1495,7 +1495,7 @@ export default function App() {
                 {theme === "dark" ? "Light theme" : "Dark theme"}
               </button>
               {isAdmin && (
-                <button type="button" onClick={() => { setMoreOpen(false); setShowAdmin(true); }} className="wl-more-item">
+                <button type="button" onClick={() => { setMoreOpen(false); (location.hash = "#architect"); }} className="wl-more-item">
                   <Sparkles className="w-4 h-4" /> Architect
                 </button>
               )}
@@ -1557,7 +1557,7 @@ export default function App() {
               {isAdmin && (
                 <div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => { setShowSettings(false); setShowAdmin(true); }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">Open Architect view</button>
+                    <button type="button" onClick={() => { setShowSettings(false); (location.hash = "#architect"); }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">Open Architect view</button>
                     <button type="button" onClick={() => { setShowSettings(false); location.hash = "#architect"; }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">🛡 Dashboard</button>
                     <button type="button" onClick={() => { setShowSettings(false); openTerminalHash(); }} className="flex-1 text-left text-[13px] px-3 py-2 rounded-xl bg-violet-100/60 hover:bg-violet-100 text-violet-800">Wilson's Terminal</button>
                   </div>
